@@ -24,7 +24,8 @@ let S, tab = 'today', day, stack = [], F = {}, range = 90, seenDay;
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 const mealNow = () => { const t = new Date().getHours(); return t < 11 ? 'Breakfast' : t < 16 ? 'Lunch' : t < 18 ? 'Snack' : 'Dinner'; };
 
-function save() { Bridge.save(JSON.stringify(S)); }
+function save() { Bridge.save(JSON.stringify(S)); glance(); }
+let glanced; function glance() { const j = JSON.stringify(widgetData(S, today())); if (j !== glanced) Bridge.widget(glanced = j); }
 function look() { document.documentElement.className = (S.theme === 'dark' ? 'dark ' : '') + (S.accent === 'green' ? 'green' : ''); Bridge.theme && Bridge.theme(S.theme === 'dark'); }
 let toastT; function toast(t, undo) { $('#toast')?.remove(); const d = document.createElement('div'); d.id = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); d.remove(); save(); draw(); }; d.append(b); } document.body.append(d); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), undo ? 6000 : 3500); }
 const open = (name, data = {}) => { stack.push({ name, data }); F = data; drawSheet(); };
@@ -129,6 +130,11 @@ const SHEET = {
   plateinfo: () => { const on = Bridge.plateOn(); return head('Photo of a plate') + `<section class="card"><h3>${Bridge.preview ? 'Preview, nothing is sent' : on ? 'Switched on' : 'Switched off'}</h3><p>Take a picture of your food and get a list with estimated grams. You correct it, then it counts.</p><p><b>How good is it?</b> A rough guess. In a 2025 test, the better AI models were off by about a third on average, and too low on big plates. A label or a kitchen scale is always better.</p>
     <p><b>What gets sent?</b> Only the photo, your note about it and this app's list of food names, to Google's Gemini. Not your weight, your log or your name. Place and time are taken out of the photo.</p><p><b>What does it cost?</b> Roughly 1 to 2 cents a photo, from credit you buy at Google. It needs your own key, which stays locked on this phone.</p>
     <button class="pill ${on ? '' : 'main'} full" data-a="platekey">${on ? 'Change the key' : 'Put in my key'}</button>${on ? '<button class="pill full bad" data-a="plateoff">Switch off and forget the key</button>' : ''}</section>`; },
+  widgets: () => { const g = widgetData(S, today()), left = g.k - g.ek, m = (n, k) => `<div><small>${n}</small><b class="n">${g['e' + k]} of ${g[k]} g</b><div class="bar"><i style="background:var(--${k});width:${Math.min(100, g['e' + k] / g[k] * 100 || 0)}%"></i></div></div>`, plus = `<span class="wp">${ic('plus')}</span>`, put = (k, t) => `<button class="pill full" data-a="pin" data-v="${k}">${t}</button>`, w = g.live ? [g.live, 'In progress, tap to continue'] : !g.w ? ['Training', 'Tap to set up your plan'] : g.last === g.d ? ['Done for today', 'Next: ' + g.w.n] : [g.w.n, `Next up: ${g.w.ex} exercises, ${g.w.sets} sets`];
+    return head('Widgets') + `<section class="card"><h3>Calories left</h3><div class="wall"><div class="wd"><div class="row"><div class="g"><div class="n wb">${nf(Math.abs(left))}</div><small>kcal ${left < 0 ? 'over' : 'left'}</small></div>${plus}</div><div class="wm">${m('Protein', 'p')}${m('Carbs', 'c')}${m('Fat', 'f')}</div></div></div><p class="m">Tap + to add food. Make it smaller and it shows calories and protein only.</p>${put('today', 'Put on home screen')}</section>
+    <section class="card"><h3>Next workout</h3><div class="wall"><div class="wd row"><span class="wp">${ic('train')}</span><div class="g"><b>${h(w[0])}</b><small style="display:block">${h(w[1])}</small></div></div></div><p class="m">Tap it to open your training.</p>${put('train', 'Put on home screen')}</section>
+    <section class="card"><h3>Add food</h3><div class="wall" style="display:grid;place-items:center">${plus}</div><p class="m">One round button, straight to Add food.</p>${put('add', 'Put on home screen')}</section>
+    <p class="m" style="padding:14px 6px">Anyone who can see your unlocked home screen can read these.</p>`; },
   plate: f => { const p = f.p, busy = sending.has(p.id), meal = `<label>Meal</label>${seg('meal', p.meal, MEALS.map(m => [m, m]))}`;
     return head('Your plate', icb('rmplate', 'x', 'Delete this photo')) + picOf(p) + (busy ? '<section class="card"><h3>Estimating...</h3><p class="m">This can take up to a minute. You can go back, it carries on.</p></section>' : p.st !== 'ok' ?
       `<section class="card">${p.err ? `<p>${h(PERR[p.err] || PERR.unclear)}</p>` : ''}${field('pnote', 'Anything the photo doesn\'t show?', p.note, 'maxlength="300" placeholder="Fried in butter, big plate, half eaten"')}${meal}<button class="pill main full" data-a="sendplate">${p.err ? 'Try again' : 'Estimate it'}</button></section>` :
@@ -141,6 +147,7 @@ const SHEET = {
   settings: () => head('Settings') + `<section class="card"><h3>Look</h3>${seg('theme', S.theme, [['light', 'Light'], ['dark', 'Dark']])}${seg('accent', S.accent, [['blue', 'Blue'], ['green', 'Green']])}</section>
     <section class="card"><h3>You</h3><div class="two">${num('born', 'Year of birth', S.profile.born)}${num('height', 'Height in cm', S.profile.height)}</div><button class="pill full" data-a="you">Save</button><button class="pill full" data-a="goal">Change goal and pace</button></section>
     <section class="card"><h3>Your data</h3><p class="m">Kept only on this phone. Save a copy now and then, so a lost phone doesn't mean lost months.</p><div class="two" style="margin-top:12px"><button class="pill" data-a="export">Save a copy</button><button class="pill" data-a="import">Load a copy</button></div></section>
+    <section class="card"><button class="row" style="width:100%" data-a="widgets"><span class="g"><h3>Widgets</h3><small>For your home screen</small></span><span class="ic" style="width:24px">${ic('r')}</span></button></section>
     <section class="card"><button class="row" style="width:100%" data-a="plateinfo"><span class="g"><h3>Photo of a plate</h3><small>${Bridge.preview ? 'Off until you put in a key' : Bridge.plateOn() ? 'On' : 'Off'}</small></span><span class="ic" style="width:24px">${ic('r')}</span></button></section>
     <section class="card"><h3>App</h3><p class="m">Build ${h(Bridge.build())}</p><button class="pill full" data-a="update">Check for update</button></section>
     <p class="m" style="padding:14px 6px">Fresh foods: USDA food tables. Barcodes: Open Food Facts, looked up only when you scan something new.</p>${Bridge.preview ? '<button class="pill full" data-a="empty">Try it empty, from the first screen</button>' : ''}`,
@@ -298,6 +305,7 @@ const ACT = {
   savedish() { readForm(); if (!need((F.dn || '').trim(), 'Give the dish a name')) return; const t = totals(F.items), w = val(F.cook) || sum(F.items, i => i.g), n = val(F.parts), per = x => r1(x / w * 100), known = F.items.every(i => i.fib != null);
     if (!need(per(t.p) + per(t.c) + per(t.f) <= 101, 'The cooked weight is too low for these ingredients')) return;
     const f = { id: 'm' + uid(), n: F.dn.trim(), brand: 'My dish', k: Math.round(t.k / w * 100), p: per(t.p), c: per(t.c), f: per(t.f), fib: known ? per(sum(F.items, i => i.fib)) : null }; if (n > 0) f.pc = [r1(w / n), 'portion']; S.foods.push(f); save(); stack = stack.filter(s => s.name === 'add'); pickFood(f); },
+  widgets: () => open('widgets'), pin: d => Bridge.pin(d.v),
   plateinfo: () => open('plateinfo'), platekey: () => Bridge.plateKey(), plateoff: () => { Bridge.plateOff(); draw(); toast('Switched off, the key is gone'); },
   plate: () => Bridge.plateOn() ? Bridge.plate() : open('plateinfo'),
   openplate: d => open('plate', { p: S.plates.find(p => p.id === d.id) }),
@@ -365,7 +373,7 @@ const ACT = {
 
 /* ---------- from the phone ---------- */
 const App = {
-  load(s) { try { S = { ...EMPTY(), ...(s ? JSON.parse(s) : {}) }; } catch (e) { S = EMPTY(); } Object.assign(EX, S.exs); LIMITS = S.limits; look(); draw(); Bridge.platesKeep(S.plates.map(p => p.id)); if (S.profile) retryPlates(); },
+  load(s) { try { S = { ...EMPTY(), ...(s ? JSON.parse(s) : {}) }; } catch (e) { S = EMPTY(); } Object.assign(EX, S.exs); LIMITS = S.limits; look(); draw(); glance(); Bridge.platesKeep(S.plates.map(p => p.id)); if (S.profile) retryPlates(); },
   label(j) { const r = JSON.parse(j); if (r.error) return toast(r.error); const v = readLabel(r.words, r.angle || 0), t = stack[stack.length - 1];
     if (v.k == null && v.p == null && v.c == null) return toast('Couldn\'t read a nutrition table there. Get closer, fill the photo with the table and avoid glare.');
     const f = { n: F.n || F.q || '', brand: F.brand, code: F.code || S.pending, k: v.k, p: v.p, c: v.c, f: v.f, fib: v.fib, note: 'Read from your photo. Check each number against the label before you save.' }; delete S.pending; if (t && t.name === 'food') stack.pop(); open('food', f); },
@@ -374,6 +382,7 @@ const App = {
     const k = g('energy-kcal') ?? (g('energy') == null ? null : Math.round(g('energy') / 4.184)); delete S.pending;
     if (p && k != null) return open('food', { n: p.product_name || '', brand: (p.brands || '').split(',')[0], code, k: Math.round(k), p: g('proteins'), c: g('carbohydrates'), f: g('fat'), fib: g('fiber'), src: 'off', note: 'Found online, where anyone can add products. Compare it with the label once, then it\'s yours.' });
     open('food', { code, n: '', note: r.offline ? 'No connection, so I couldn\'t look it up. Take a photo of the label or type it in, and the barcode will be remembered.' : 'Not in the online list. Take a photo of the label or type it in, and the barcode will be remembered.' }); $('.sheet > div').insertAdjacentHTML('beforeend', '<button class="pill main full" data-a="label">Photo of label</button>'); },
+  go(w) { if (!S.profile) return; if (stack.some(s => ['food', 'portion', 'dish', 'plate'].includes(s.name))) return toast('Finish or close this first'); const was = stack.some(s => s.name === 'work'); if (was && w === 'train') return; stack = []; F = {}; day = today(); tab = w === 'train' ? 'train' : 'today'; draw(); scrollTo(0, 0); if (w === 'add') ACT.add(); },
   plated(id) { const p = { id, d: day || today(), meal: mealNow(), st: 'new', items: [] }; S.plates.push(p); save(); stack = []; draw(); open('plate', { p }); },
   plateReady() { draw(); toast('Ready. Tap Add food, then Photo of your plate.'); },
   plateDone(j) { const r = JSON.parse(j), p = S.plates.find(x => x.id === r.id); sending.delete(r.id); if (!p) return; if (r.error === 'gone') { dropPlate(p); save(); if (F.p === p) stack = []; draw(); return toast('That photo is no longer on this phone'); }

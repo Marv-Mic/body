@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w_card" android:clipToOutline="true" android:gravity="center_vertical" android:orientation="vertical" android:padding="14dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/left" style="@style/WText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="840" android:textSize="34sp" android:textStyle="bold" android:includeFontPadding="false"/>
+            <TextView android:id="@+id/label" style="@style/WSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="kcal left"/>
+        </LinearLayout>
+        <ImageView android:id="@+id/plus" android:layout_width="48dp" android:layout_height="48dp" android:background="@drawable/w_round" android:backgroundTint="@color/accent" android:src="@drawable/w_plus" android:scaleType="center" android:contentDescription="@string/w_add"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/macros" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
+            <TextView style="@style/WSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Protein"/>
+            <TextView android:id="@+id/p" style="@style/WText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="92 of 160 g" android:textSize="13sp" android:textStyle="bold"/>
+            <ProgressBar android:id="@+id/pbar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="4dp" android:progressDrawable="@drawable/w_bar_p" android:max="100" android:progress="55"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
+            <TextView style="@style/WSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Carbs"/>
+            <TextView android:id="@+id/c" style="@style/WText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="130 of 220 g" android:textSize="13sp" android:textStyle="bold"/>
+            <ProgressBar android:id="@+id/cbar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="4dp" android:progressDrawable="@drawable/w_bar_c" android:max="100" android:progress="55"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="0dp" android:orientation="vertical">
+            <TextView style="@style/WSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Fat"/>
+            <TextView android:id="@+id/f" style="@style/WText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="38 of 65 g" android:textSize="13sp" android:textStyle="bold"/>
+            <ProgressBar android:id="@+id/fbar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="4dp" android:progressDrawable="@drawable/w_bar_f" android:max="100" android:progress="55"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

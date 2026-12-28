@@ -4,8 +4,8 @@ import android.util.AtomicFile
 import java.io.File
 
 /** One file, private to this app. A half-written save can't damage the previous one. */
-class Store(dir: File) {
-    private val file = AtomicFile(File(dir, "body.json"))
+class Store(dir: File, name: String = "body.json") {
+    private val file = AtomicFile(File(dir, name))
 
     @Synchronized fun load(): String = try { String(file.readFully()) } catch (e: java.io.FileNotFoundException) { "" }
 

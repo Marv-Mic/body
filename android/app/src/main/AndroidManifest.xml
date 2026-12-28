@@ -40,5 +40,18 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
         </provider>
         <receiver android:name=".UpdateReceiver" android:exported="false" />
+        <!-- Home screen widgets. Only this phone's own system can talk to them. -->
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/w_today">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today" />
+        </receiver>
+        <receiver android:name=".AddWidget" android:exported="false" android:label="@string/w_add">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_add" />
+        </receiver>
+        <receiver android:name=".WorkoutWidget" android:exported="false" android:label="@string/w_train">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_workout" />
+        </receiver>
     </application>
 </manifest>
