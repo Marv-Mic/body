@@ -91,6 +91,9 @@ class MainActivity : Activity() {
             window.insetsController?.setSystemBarsAppearance(if (dark) 0 else bars, bars)
         }
 
+        /** Keeps the screen on while a workout is open, so the rest countdown stays visible. */
+        @JavascriptInterface fun awake(on: Boolean) = runOnUiThread { web.keepScreenOn = on }
+
         @JavascriptInterface fun link(url: String) = runOnUiThread {
             if (url.startsWith("https://")) try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: ActivityNotFoundException) { say("No browser found") }
         }

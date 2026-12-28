@@ -186,43 +186,65 @@ function labelCheck(f) {
 }
 
 /* ---------- training ---------- */
-const MUSCLES = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
+const MUSCLES = ['chest', 'back', 'front', 'side', 'rear', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'core'];
+const MNAME = { front: 'front delts', side: 'side delts', rear: 'rear delts', core: 'abs' };
+const mname = m => MNAME[m] || m, Mname = m => mname(m).replace(/^./, c => c.toUpperCase());
+/* Weekly hard sets per muscle, counting only exercises that train it directly.
+   mev: the least that still builds muscle. mav: the range where most people grow best.
+   mrv: the most people recover from when the muscle is trained 1, 2, 3, 4 or 5+ days a week.
+   mev and mrv are from the RP Strength help pages (Dec 2026); one day a week is capped by their 12 sets a session.
+   mav is the weekly range commonly published for the same system. Front delts have none: pressing covers them. */
+const LAND = {
+  chest: { mev: 6, mav: [12, 20], mrv: [12, 20, 25, 30, 35] }, back: { mev: 10, mav: [14, 22], mrv: [12, 20, 25, 30, 35] },
+  side: { mev: 8, mav: [16, 22], mrv: [12, 25, 30, 35, 40] }, rear: { mev: 6, mav: [12, 18], mrv: [12, 18, 25, 30, 35] },
+  biceps: { mev: 8, mav: [14, 20], mrv: [12, 20, 25, 30, 35] }, triceps: { mev: 6, mav: [10, 14], mrv: [12, 16, 20, 25, 30] },
+  quads: { mev: 8, mav: [12, 18], mrv: [12, 18, 22, 26, 30] }, hamstrings: { mev: 4, mav: [10, 16], mrv: [10, 12, 16, 18, 18] },
+  glutes: { mev: 0, mav: [4, 12], mrv: [12, 12, 18, 25, 30] }, calves: { mev: 8, mav: [8, 16], mrv: [12, 16, 20, 25, 30] }, core: { mev: 0, mav: [10, 16], mrv: [12, 25, 25, 25, 25] }
+};
+const SESSION_MAX = 12;
+/* Where a muscle's week stands. New lifters grow on less, so their range starts and ends lower. */
+function zone(x, level) {
+  const l = LAND[x.m]; if (!l) return null;
+  const mrv = l.mrv[x.days < 2 && x.direct > l.mrv[0] ? 0 : clamp(x.days, 2, 5) - 1], fresh = level === 'new', mev = fresh ? Math.round(l.mev / 2) : l.mev, lo = Math.min(fresh ? Math.max(mev, 4) : l.mav[0], mrv), hi = Math.min(fresh ? l.mav[0] : l.mav[1], mrv);
+  const d = x.direct, is = d > mrv ? 'over' : d > hi ? 'high' : d >= lo ? 'best' : Math.max(d, x.sets) >= mev && x.sets > 0 ? 'ok' : mev ? 'low' : 'none';
+  return { mev, lo, hi, mrv, is, say: { over: 'too much', high: 'high', best: 'best range', ok: 'enough to grow', low: 'too little', none: 'optional' }[is] };
+}
 /* name | main muscles | helped muscles | reps low-high | kg step (0 = body weight) */
-const EX = Object.fromEntries(`Barbell squat|quads glutes|hamstrings|6-10|2.5
-Leg press|quads glutes|hamstrings|8-12|5
-Goblet squat|quads glutes|core|8-12|2
-Body-weight squat|quads glutes||12-25|0
-Split squat|quads glutes|hamstrings|8-12|2
-Lunge|quads glutes|hamstrings|8-12|2
+const EX = Object.fromEntries(`Barbell squat|quads|glutes hamstrings|6-10|2.5
+Leg press|quads|glutes hamstrings|8-12|5
+Goblet squat|quads|glutes core|8-12|2
+Body-weight squat|quads|glutes|12-25|0
+Split squat|quads|glutes hamstrings|8-12|2
+Lunge|quads|glutes hamstrings|8-12|2
 Leg extension|quads||10-15|2.5
-Deadlift|hamstrings glutes back|quads|5-8|2.5
-Romanian deadlift|hamstrings glutes|back|8-12|2.5
-Dumbbell Romanian deadlift|hamstrings glutes|back|8-12|2
+Deadlift|hamstrings back|glutes quads|5-8|2.5
+Romanian deadlift|hamstrings|glutes back|8-12|2.5
+Dumbbell Romanian deadlift|hamstrings|glutes back|8-12|2
 Hip thrust|glutes|hamstrings|8-12|2.5
 Single-leg glute bridge|glutes hamstrings||10-20|0
 Leg curl|hamstrings||10-15|2.5
 Sliding leg curl|hamstrings|glutes|8-15|0
 Calf raise|calves||10-15|2.5
 Single-leg calf raise|calves||12-25|0
-Bench press|chest|triceps shoulders|6-10|2.5
-Dumbbell bench press|chest|triceps shoulders|8-12|2
-Incline dumbbell press|chest|shoulders triceps|8-12|2
-Machine chest press|chest|triceps shoulders|8-12|2.5
-Push-up|chest|triceps shoulders|8-20|0
-Dip|chest triceps|shoulders|6-15|0
+Bench press|chest|triceps front|6-10|2.5
+Dumbbell bench press|chest|triceps front|8-12|2
+Incline dumbbell press|chest|front triceps|8-12|2
+Machine chest press|chest|triceps front|8-12|2.5
+Push-up|chest|triceps front|8-20|0
+Dip|chest triceps|front|6-15|0
 Cable fly|chest||10-15|2.5
-Seated cable row|back|biceps|8-12|2.5
-Barbell row|back|biceps|6-10|2.5
-One-arm dumbbell row|back|biceps|8-12|2
-Inverted row|back|biceps|8-15|0
+Seated cable row|back|biceps rear|8-12|2.5
+Barbell row|back|biceps rear|6-10|2.5
+One-arm dumbbell row|back|biceps rear|8-12|2
+Inverted row|back|biceps rear|8-15|0
 Lat pulldown|back|biceps|8-12|2.5
 Pull-up|back|biceps|5-12|0
 Dumbbell pullover|back|chest|10-15|2
-Face pull|shoulders|back|12-15|2.5
-Overhead press|shoulders|triceps|6-10|2.5
-Dumbbell shoulder press|shoulders|triceps|8-12|2
-Pike push-up|shoulders|triceps|6-15|0
-Lateral raise|shoulders||10-15|1
+Face pull|rear|back|12-15|2.5
+Overhead press|front|side triceps|6-10|2.5
+Dumbbell shoulder press|front|side triceps|8-12|2
+Pike push-up|front|side triceps|6-15|0
+Lateral raise|side||10-15|1
 Dumbbell curl|biceps||8-12|1
 Barbell curl|biceps||8-12|2.5
 Cable pushdown|triceps||10-15|2.5
@@ -230,26 +252,75 @@ Overhead triceps extension|triceps||10-15|1
 Close-grip push-up|triceps|chest|8-20|0
 Hanging knee raise|core||8-15|0
 Cable crunch|core||10-15|2.5
-Dead bug|core||8-15|0`.split('\n').map(l => { const [n, m, h, r, s] = l.split('|'), [lo, hi] = r.split('-').map(Number); return [n, { n, m: m.split(' '), h: h ? h.split(' ') : [], lo, hi, step: +s }]; }));
+Dead bug|core||8-15|0
+Front squat|quads|glutes core|6-10|2.5
+Hack squat|quads|glutes|8-12|5
+Bulgarian split squat|quads|glutes hamstrings|8-12|2
+Step-up|quads|glutes hamstrings|8-12|2
+Sumo deadlift|glutes hamstrings|quads back|5-8|2.5
+Back extension|hamstrings|glutes back|10-15|2.5
+Kettlebell swing|glutes hamstrings|back|10-20|4
+Hip abduction|glutes||10-20|2.5
+Seated calf raise|calves||10-15|2.5
+Incline bench press|chest|front triceps|6-10|2.5
+Pec deck|chest||10-15|2.5
+T-bar row|back|biceps rear|8-12|2.5
+Chest-supported row|back|biceps rear|8-12|2
+Chin-up|back biceps||5-12|0
+Shrug|back||10-15|2.5
+Machine shoulder press|front|side triceps|8-12|2.5
+Arnold press|front|side triceps|8-12|2
+Rear delt fly|rear|back|12-15|1
+Cable lateral raise|side||10-15|1
+Hammer curl|biceps||8-12|1
+Preacher curl|biceps||8-12|2.5
+Cable curl|biceps||10-15|2.5
+Skull crusher|triceps||8-12|2.5
+Ab wheel|core||6-15|0`.split('\n').map(l => { const [n, m, h, r, s] = l.split('|'), [lo, hi] = r.split('-').map(Number); return [n, { n, m: m.split(' '), h: h ? h.split(' ') : [], lo, hi, step: +s }]; }));
 const CARDIO = ['Walk', 'Run', 'Cycling', 'Swim', 'Rowing machine', 'Cross-trainer', 'Football', 'Padel', 'Other cardio'];
+/* What each exercise needs. Not listed = no kit. */
+const KIT = { bar: 'Barbell and plates', rack: 'Squat rack', bench: 'Bench', db: 'Dumbbells', pull: 'Pull-up bar', dip: 'Dip bars', cable: 'Cable machine', kb: 'Kettlebell', wheel: 'Ab wheel', legpress: 'Leg press or hack squat', legs: 'Leg curl and extension', machine: 'Other machines' };
+const NEEDS = {};
+for (const [k, l] of Object.entries({
+  'bar rack': 'Barbell squat|Front squat', 'bar bench rack': 'Bench press|Incline bench press', bar: 'Deadlift|Sumo deadlift|Romanian deadlift|Overhead press|Barbell row|Barbell curl|Shrug|Inverted row', 'bar bench': 'Hip thrust|Skull crusher',
+  db: 'Goblet squat|Dumbbell Romanian deadlift|One-arm dumbbell row|Dumbbell shoulder press|Arnold press|Lateral raise|Dumbbell curl|Hammer curl|Overhead triceps extension|Rear delt fly', 'db bench': 'Dumbbell bench press|Incline dumbbell press|Dumbbell pullover|Chest-supported row', bench: 'Bulgarian split squat|Step-up',
+  pull: 'Pull-up|Chin-up|Hanging knee raise', dip: 'Dip', cable: 'Cable fly|Seated cable row|Lat pulldown|Face pull|Cable pushdown|Cable crunch|Cable curl|Cable lateral raise', kb: 'Kettlebell swing', wheel: 'Ab wheel', legpress: 'Leg press|Hack squat', legs: 'Leg extension|Leg curl', machine: 'Machine chest press|Machine shoulder press|Pec deck|T-bar row|Hip abduction|Seated calf raise|Back extension|Preacher curl'
+})) l.split('|').forEach(n => NEEDS[n] = k.split(' '));
+const canDo = (n, have) => !have || (NEEDS[n] || []).every(k => have.includes(k));
+/* The closest exercise for the same muscle with the kit at hand. */
+function swapFor(S, n, have, taken = []) {
+  const x = EX[n] || S0, all = [...x.m, ...x.h];
+  const score = c => { const y = EX[c]; return 3 * y.m.filter(m => x.m.includes(m)).length - y.m.filter(m => !all.includes(m)).length + y.h.filter(m => x.h.includes(m)).length - Math.abs(y.lo - x.lo) / 4 + (past(S, c).length ? 1 : 0) + (y.step ? 0.5 : 0); };
+  return Object.keys(EX).filter(c => c !== n && !taken.includes(c) && EX[c].m[0] === x.m[0] && canDo(c, have)).sort((a, b) => score(b) - score(a))[0] || null;
+}
+/* A workout as it can be done where he is today. */
+function atPlace(S, ex) {
+  const have = S.place === 'home' ? S.home : null, taken = ex.filter(e => canDo(e.n, have)).map(e => e.n);
+  return ex.map(e => { if (canDo(e.n, have)) return e; const n = swapFor(S, e.n, have, taken); if (!n) return { ...e, miss: true }; taken.push(n); return { n, sets: e.sets, rest: e.rest, from: e.n }; });
+}
 const MOVES = {
   gym:  { squat: 'Barbell squat', legs: 'Leg press', hinge: 'Romanian deadlift', ham: 'Leg curl', push: 'Bench press', push2: 'Incline dumbbell press', row: 'Seated cable row', row2: 'One-arm dumbbell row', pull: 'Lat pulldown', press: 'Dumbbell shoulder press', side: 'Lateral raise', bi: 'Dumbbell curl', tri: 'Cable pushdown', calf: 'Calf raise', core: 'Cable crunch' },
   home: { squat: 'Goblet squat', legs: 'Split squat', hinge: 'Dumbbell Romanian deadlift', ham: 'Sliding leg curl', push: 'Dumbbell bench press', push2: 'Push-up', row: 'One-arm dumbbell row', row2: 'One-arm dumbbell row', pull: 'Dumbbell pullover', press: 'Dumbbell shoulder press', side: 'Lateral raise', bi: 'Dumbbell curl', tri: 'Overhead triceps extension', calf: 'Single-leg calf raise', core: 'Dead bug' },
   body: { squat: 'Body-weight squat', legs: 'Split squat', hinge: 'Single-leg glute bridge', ham: 'Sliding leg curl', push: 'Push-up', push2: 'Close-grip push-up', row: 'Inverted row', row2: 'Inverted row', pull: 'Pull-up', press: 'Pike push-up', side: null, bi: null, tri: 'Close-grip push-up', calf: 'Single-leg calf raise', core: 'Dead bug' }
 };
 const SPLITS = {
-  2: [['Full body A', 'squat4 push4 row4 hinge3 side3 bi2 calf3'], ['Full body B', 'legs4 push24 pull4 ham3 press3 tri2 core3']],
+  2: [['Full body A', 'squat4 push4 row4 hinge3 side3 bi3 calf3'], ['Full body B', 'legs4 push24 pull4 ham3 press3 tri2 core3']],
   3: [['Full body A', 'squat4 push4 row3 ham3 side2 core3'], ['Full body B', 'hinge4 press3 pull4 legs3 bi3 calf3'], ['Full body C', 'legs3 push24 row23 ham2 tri3 side2']],
   4: [['Upper A', 'push4 row4 press3 pull3 bi3 tri2'], ['Lower A', 'squat4 hinge3 legs2 calf4 core3'], ['Upper B', 'push24 pull4 side4 row23 tri3 bi2'], ['Lower B', 'legs4 ham4 hinge2 calf3 core3']],
   5: [['Upper', 'push3 row3 press3 pull3 side2'], ['Lower', 'squat4 hinge3 calf3 core3'], ['Push', 'push24 push3 side3 tri3'], ['Pull', 'pull4 row23 bi4 row2'], ['Legs', 'legs4 ham4 hinge2 calf3 core2']]
 };
+const PLANS = {};
 /* The week's workouts for his days, kit and experience. Beginners do one set less of each. */
 function routine(T) {
   if (T.custom) return T.custom;
-  return SPLITS[T.days].map(([n, s]) => ({
+  const key = [T.days, T.kit, T.level].join(); if (PLANS[key]) return PLANS[key];
+  const R = SPLITS[T.days].map(([n, s]) => ({
     n, ex: s.split(' ').map(x => { const m = /^(push2(?=\d)|row2(?=\d)|[a-z]+)(\d)$/.exec(x), e = MOVES[T.kit][m[1]]; return e && { n: e, sets: Math.max(2, +m[2] - (T.level === 'new' ? 1 : 0)) }; })
       .filter(Boolean).reduce((l, e) => { const o = l.find(q => q.n === e.n); if (o) o.sets = Math.min(5, o.sets + e.sets - 1); else l.push(e); return l; }, [])
   }));
+  const home = { gym: null, home: ['db', 'bench'], body: [] }[T.kit];
+  fillGaps({ workouts: [], train: T, home, place: home ? 'home' : 'gym' }, R, 70);
+  return PLANS[key] = R;
 }
 const nextWorkout = S => { const R = routine(S.train), done = S.workouts.filter(w => w.plan != null); return done.length ? (done[done.length - 1].plan + 1) % R.length : 0; };
 const past = (S, name) => S.workouts.filter(w => w.ex.some(e => e.n === name && e.sets && e.sets.length)).sort((a, b) => a.d < b.d ? -1 : 1).map(w => ({ d: w.d, ...w.ex.find(e => e.n === name) }));
@@ -257,9 +328,49 @@ const oneRep = s => s.kg * (1 + Math.min(s.r, 12) / 30);          // Epley, not 
 const strength = (e, name) => (EX[name] || S0).step === 0 && !e.sets.some(s => s.kg) ? Math.max(...e.sets.map(s => s.r)) : Math.max(...e.sets.map(oneRep));
 const S0 = { m: [], h: [], lo: 8, hi: 12, step: 2.5 };
 
+const BARBELL = /^(Barbell|Front squat|Deadlift|Sumo|Romanian|Hip thrust|Bench press|Incline bench|Overhead press)/;
+const KG_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+/* Plates for each side of a 20 kg bar, or null if it can't be loaded exactly. */
+function plates(kg) {
+  let left = (kg - 20) / 2; if (left < 0) return null;
+  const out = []; for (const p of KG_PLATES) while (left >= p - 1e-9) { out.push(p); left -= p; }
+  return left > 0.01 ? null : out;
+}
+/* Two lighter sets before a heavy one. Not counted as work. */
+const warmup = (name, kg) => (EX[name] || S0).step && kg >= 30 ? [[0.5, 8], [0.75, 4]].map(([f, r]) => ({ kg: BARBELL.test(name) ? Math.max(20, Math.round(kg * f / 2.5) * 2.5) : Math.round(kg * f / 2) * 2, r })) : [];
+/* Longer rest for heavy exercises that use a lot of muscle. */
+const restFor = (name, lo) => { const x = EX[name] || S0, big = x.m.length + x.h.length > 1; return big ? (lo || x.lo) <= 8 ? 150 : 120 : 75; };
+const planVolume = R => volume({ workouts: R.map((w, i) => ({ d: dayStr(20000 + i), ex: w.ex.map(e => ({ n: e.n, sets: Array(e.sets) })) })) }, dayStr(20000), dayStr(20000 + R.length));
+const minutes = w => Math.round(sum(w.ex, e => e.sets * (45 + (e.rest || restFor(e.n, e.lo))) + 60) / 300) * 5;
+const listOf = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1');
+/* What the coach thinks of a week he built himself. */
+function planAdvice(R, level) {
+  const v = planVolume(R).map(x => ({ ...x, z: zone(x, level) })).filter(x => x.z), out = [], say = (l, f) => { if (l.length) out.push(f(listOf(l.map(x => mname(x.m))), l)); };
+  say(v.filter(x => x.z.is === 'over'), (n, l) => `Too much for ${n}: ${l.map(x => `${x.direct} sets, and most people recover from ${x.z.mrv} at most`).join('; ')}. Take some off${l.some(x => x.days < 2) ? ' or spread them over two days' : ''}.`);
+  say(v.filter(x => x.most > SESSION_MAX && x.z.is !== 'over'), n => `Over ${SESSION_MAX} sets for ${n} in one workout. The last ones do little, so move some to another day.`);
+  say(v.filter(x => x.z.is === 'low' && !x.direct), n => `Nothing aimed at ${n} yet.`);
+  say(v.filter(x => x.z.is === 'low' && x.direct), (n, l) => `Too little for ${n} to grow: ${l.map(x => `${x.sets} of at least ${x.z.mev}`).join(', ')}.`);
+  if (R.length > 1) say(v.filter(x => x.z.mev && x.direct >= x.z.mev && x.days === 1 && x.sets - x.direct < 2), n => `You train ${n} on one day only. Splitting it over two is the usual advice.`);
+  const long = R.filter(w => minutes(w) > 90); if (long.length) out.push(`${listOf(long.map(w => w.n))} would take over 90 minutes.`);
+  return out;
+}
+/* Adds exercises until every muscle gets at least enough to grow. Returns the names it added. */
+function fillGaps(S, R, cap = 999) {
+  const have = S.home && S.place === 'home' ? S.home : null, added = [], skip = [];
+  for (let i = 0; i < 40; i++) {
+    const v = planVolume(R), gap = v.map(x => ({ ...x, z: zone(x, S.train.level) })).filter(x => x.z && x.z.is === 'low' && !skip.includes(x.m)).sort((a, b) => a.sets / a.z.mev - b.sets / b.z.mev)[0]; if (!gap) break;
+    const need = Math.ceil(gap.z.mev - gap.sets), inW = w => sum(w.ex, e => (EX[e.n] || S0).m.includes(gap.m) ? e.sets : 0);
+    const w = R.filter(w => minutes(w) < cap).sort((a, b) => (inW(a) ? 1 : 0) - (inW(b) ? 1 : 0) || minutes(a) - minutes(b))[0]; if (!w) break; const used = w.ex.map(e => e.n), more = w.ex.find(e => (EX[e.n] || S0).m[0] === gap.m);
+    const c = Object.keys(EX).filter(n => EX[n].m[0] === gap.m && !used.includes(n) && canDo(n, have)).sort((a, b) => (past(S, b).length ? 1 : 0) - (past(S, a).length ? 1 : 0) || EX[a].m.length - EX[b].m.length)[0];
+    if (more && more.sets < 5) { const n = Math.min(5 - more.sets, need); more.sets += n; if (!added.includes(more.n)) added.push(more.n); }
+    else if (c) { w.ex.push({ n: c, sets: clamp(need, 2, 4), lo: EX[c].lo, hi: EX[c].hi }); added.push(c); } else skip.push(gap.m);
+  }
+  return added;
+}
+
 /* What to lift next: add reps until every set is at the top of the range, then add weight. */
-function nextLift(S, name, today) {
-  const x = EX[name] || S0, h = past(S, name), l = h[h.length - 1];
+function nextLift(S, name, today, range) {
+  const x = { ...(EX[name] || S0), ...(range && range.lo ? { lo: range.lo, hi: range.hi } : {}) }, h = past(S, name), l = h[h.length - 1];
   const say = (kg, r, why) => ({ kg, r, why });
   if (!l) return say(x.step ? null : 0, x.lo, x.step ? `First time: pick a weight you could lift about ${x.hi + 2} times.` : `First time: stop about 2 short of your limit.`);
   const kg = Math.max(...l.sets.map(s => s.kg)), top = l.sets.filter(s => s.kg === kg), low = Math.min(...top.map(s => s.r)), step = x.step || 2.5;
@@ -276,14 +387,14 @@ function nextLift(S, name, today) {
   }
   return say(kg, Math.min(x.hi, low + 1), 'Same weight, one more rep than last time.');
 }
-/* Hard sets per muscle. A muscle that only helps counts as half a set. */
+/* Hard sets per muscle. sets: a muscle that only helps counts as half. direct: only exercises aimed at it, which is how the weekly limits count. */
 function volume(S, from, to) {
-  const v = Object.fromEntries(MUSCLES.map(m => [m, 0])), days = Object.fromEntries(MUSCLES.map(m => [m, new Set()]));
+  const zero = () => Object.fromEntries(MUSCLES.map(m => [m, 0])), v = zero(), direct = zero(), day = Object.fromEntries(MUSCLES.map(m => [m, {}]));
   for (const w of S.workouts) if (w.d >= from && w.d <= to) for (const e of w.ex) {
     const x = EX[e.n] || e.own && { m: e.own, h: [] }; if (!x || !e.sets) continue;
-    x.m.forEach(m => { v[m] += e.sets.length; days[m].add(w.d); }); x.h.forEach(m => v[m] += e.sets.length / 2);
+    x.m.forEach(m => { v[m] += e.sets.length; direct[m] += e.sets.length; day[m][w.d] = (day[m][w.d] || 0) + e.sets.length; }); x.h.forEach(m => v[m] += e.sets.length / 2);
   }
-  return MUSCLES.map(m => ({ m, sets: v[m], days: days[m].size }));
+  return MUSCLES.map(m => ({ m, sets: v[m], direct: direct[m], days: Object.keys(day[m]).length, most: Math.max(0, ...Object.values(day[m])) }));
 }
 
 /* ---------- the coach ----------
@@ -294,6 +405,7 @@ const SRC = {
   who: ['World Health Organization', 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet'],
   acsm: ['American College of Sports Medicine, 2026', 'https://acsm.org/resistance-training-guidelines-update-2026/'],
   sets: ['Pelland 2024, 67 studies', 'https://sportrxiv.org/index.php/server/preprint/view/460'],
+  rp: ['RP Strength volume guides', 'https://help.rpstrength.com/hc/en-us/articles/32433153518359-Chest'],
   surplus: ['Helms 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10620361/']
 };
 function fullDays(S, from, to) {
@@ -347,8 +459,10 @@ function coach(S, today) {
     const last = S.workouts.reduce((a, w) => w.d > a ? w.d : a, ''), gap = dayNo(today) - dayNo(last), first = S.workouts.reduce((a, w) => w.d < a ? w.d : a, today);
     if (gap >= 7) add(70, `${gap} days since your last workout`, `One shorter session beats waiting for the perfect one. Two or three sets of the big exercises is enough to get going again.`, 'acsm');
     else if (dayNo(today) - dayNo(first) >= 14) {
-      const v = volume(S, addDays(today, -14), y).map(x => ({ ...x, sets: x.sets / 2 })), low = v.filter(x => x.sets < 6 && x.m !== 'core' && x.m !== 'calves').sort((a, b) => a.sets - b.sets).slice(0, 3);
-      if (low.length) add(55, `${low.map(x => x.m).join(', ').replace(/, ([^,]*)$/, ' and $1').replace(/^./, c => c.toUpperCase())} need more work`, `Around 10 hard sets a week per muscle is a good aim for growth. You are at ${low.map(x => `${r1(x.sets)} for ${x.m}`).join(', ')}. Add a set or two to those exercises.`, 'acsm');
+      const v = volume(S, addDays(today, -14), y).map(x => ({ ...x, sets: x.sets / 2, direct: x.direct / 2, days: Math.round(x.days / 2) })).map(x => ({ ...x, z: zone(x, S.train.level) })).filter(x => x.z);
+      const over = v.filter(x => x.z.is === 'over'), low = v.filter(x => x.z.is === 'low').sort((a, b) => a.sets / a.z.mev - b.sets / b.z.mev).slice(0, 3);
+      if (over.length) add(72, `Too many sets for ${listOf(over.map(x => mname(x.m)))}`, `${over.map(x => `${r1(x.direct)} a week for ${mname(x.m)}, and most people recover from about ${x.z.mrv}`).join('; ')}. Doing less will probably work better${goal === 'lose' ? ', even more so while eating less' : ''}.`, 'rp');
+      if (low.length) add(55, `${listOf(low.map(x => mname(x.m))).replace(/^./, c => c.toUpperCase())} need more work`, `Over the last two weeks you did ${low.map(x => `${r1(x.sets)} of at least ${x.z.mev} sets a week for ${mname(x.m)}`).join(', ')}. In My plan, "Fill the gaps" can add them for you.`, 'rp');
     }
     const names = [...new Set(S.workouts.filter(w => w.d >= addDays(today, -28)).flatMap(w => w.ex.filter(e => e.sets && e.sets.length).map(e => e.n)))];
     let up = null, stuck = null, down = 0;
