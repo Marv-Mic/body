@@ -54,7 +54,7 @@ jobs:
           fi
       - name: Test the brain and build the page
         if: steps.secret.outputs.ready == 'yes'
-        run: node tools/test.js && python3 tools/build.py phone android/app/src/main/assets/index.html
+        run: node tools/test.js && node tools/test-sync.js && python3 tools/build.py phone android/app/src/main/assets/index.html
       - name: Build APK
         if: steps.secret.outputs.ready == 'yes'
         working-directory: android
