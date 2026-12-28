@@ -1,0 +1,160 @@
+Egg, whole|uova bajd|Egg, whole, raw, fresh|52 egg
+Egg, boiled||Egg, whole, cooked, hard-boiled|50 egg
+Egg, fried||Egg, whole, cooked, fried|46 egg
+Egg white|albume|Egg, white, raw, fresh|33 white
+Egg yolk||Egg, yolk, raw, fresh|17 yolk
+Chicken breast, raw|tigieg pollo|Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw|
+Chicken breast, cooked|tigieg grilled roast|Chicken, broilers or fryers, breast, meat only, cooked, roasted|
+Chicken thigh, raw, no skin||Chicken, broilers or fryers, dark meat, thigh, meat only, raw|
+Chicken thigh, cooked, no skin||Chicken, broilers or fryers, thigh, meat only, cooked, roasted|
+Chicken thigh, cooked, with skin||Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted|
+Chicken wing, cooked, with skin||Chicken, broilers or fryers, wing, meat and skin, cooked, roasted|
+Turkey breast, cooked||Turkey, breast, from whole bird, meat only, roasted|
+Beef mince 5% fat, raw|ground kapuljat|Beef, ground, 95% lean meat / 5% fat, raw|
+Beef mince 10% fat, raw|ground kapuljat|Beef, ground, 90% lean meat / 10% fat, raw|
+Beef mince 20% fat, raw|ground kapuljat|Beef, ground, 80% lean meat / 20% fat, raw|
+Beef sirloin steak, cooked|steak|Beef, top sirloin, steak, separable lean only, trimmed to 1/8" fat, all grades, cooked, broiled|
+Pork loin, cooked|chop majjal|Pork, fresh, loin, whole, separable lean only, cooked, roasted|
+Pork tenderloin, raw|fillet majjal|Pork, fresh, loin, tenderloin, separable lean only, raw|
+Lamb leg, cooked||Lamb, domestic, leg, whole (shank and sirloin), separable lean only, trimmed to 1/4" fat, choice, cooked, roasted|
+Rabbit, stewed|fenek fenkata|Game meat, rabbit, domesticated, composite of cuts, cooked, stewed|
+Bacon, cooked||Pork, cured, bacon, pre-sliced, cooked, pan-fried|
+Ham, lean|perzut|Pork, cured, ham, steak, boneless, extra lean, unheated|
+Salmon, farmed, raw|fish|Fish, salmon, Atlantic, farmed, raw|
+Salmon, farmed, cooked|fish|Fish, salmon, Atlantic, farmed, cooked, dry heat|
+Tuna, canned in water, drained|tonn fish|Fish, tuna, light, canned in water, drained solids|
+Tuna, canned in oil, drained|tonn fish|Fish, tuna, light, canned in oil, drained solids|
+Tuna, fresh, raw|tonn fish|Fish, tuna, fresh, yellowfin, raw|
+Cod, raw|fish white|Fish, cod, Atlantic, raw|
+Sea bass, raw|fish spnotta|Fish, sea bass, mixed species, raw|
+Sea bream or snapper, raw|fish awrat|Fish, snapper, mixed species, raw|
+Swordfish, raw|fish pixxispad|Fish, swordfish, raw|
+Mackerel, raw|fish|Fish, mackerel, Atlantic, raw|
+Sardines, canned in oil|fish|Fish, sardine, Atlantic, canned in oil, drained solids with bone|
+Prawns, cooked|shrimp gambli|Crustaceans, shrimp, cooked (not previously frozen)|
+Octopus, raw|qarnit|Mollusks, octopus, common, raw|
+Squid, raw|calamari klamari|Mollusks, squid, mixed species, raw|
+Milk, whole|halib full fat|Milk, whole, 3.25% milkfat, with added vitamin D|
+Milk, semi-skimmed 2%|halib|Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D|
+Milk, skimmed|halib|Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)|
+Greek yogurt, 0% fat|yoghurt|Yogurt, Greek, plain, nonfat|
+Greek yogurt, full fat|yoghurt|Yogurt, Greek, plain, whole milk|
+Yogurt, plain, whole milk|yoghurt|Yogurt, plain, whole milk, 8 grams protein per 8 ounce|
+Cheddar||Cheese, cheddar|
+Mozzarella|cheese|Cheese, mozzarella, whole milk|
+Parmesan|cheese|Cheese, parmesan, hard|
+Feta|cheese|Cheese, feta|
+Ricotta|irkotta cheese|Cheese, ricotta, whole milk|
+Cottage cheese, low fat||Cheese, cottage, lowfat, 2% milkfat|
+Cream cheese||Cheese, cream|
+Goat cheese, soft|gbejna|Cheese, goat, soft type|
+Edam|cheese|Cheese, edam|
+Butter|butir|Butter, salted|
+Olive oil|zejt|Oil, olive, salad or cooking|14 tablespoon
+Sunflower oil|zejt|Oil, sunflower, linoleic, (approx. 65%)|14 tablespoon
+Mayonnaise||Salad dressing, mayonnaise, regular|14 tablespoon
+Oats, dry|porridge|Cereals, oats, regular and quick, not fortified, dry|
+White rice, uncooked|ross|Rice, white, long-grain, regular, raw, unenriched|
+White rice, cooked|ross|Rice, white, long-grain, regular, unenriched, cooked without salt|
+Basmati or long-grain brown rice, cooked|ross|Rice, brown, long-grain, cooked|
+Pasta, dry|ghagin spaghetti penne|Pasta, dry, unenriched|
+Pasta, cooked|ghagin spaghetti penne|Pasta, cooked, unenriched, without added salt|
+Wholewheat pasta, dry|ghagin|Pasta, whole-wheat, dry|
+Couscous, cooked|kuskus|Couscous, cooked|
+Quinoa, cooked||Quinoa, cooked|
+White bread|hobz|Bread, white, commercially prepared (includes soft bread crumbs)|29 slice
+Wholemeal bread|hobz|Bread, whole-wheat, commercially prepared|32 slice
+Crusty bread, sourdough or French|hobz malti baguette ftira|Bread, french or vienna (includes sourdough)|
+Pita bread, white|hobz|Bread, pita, white, unenriched|60 pita
+Croissant||Croissants, butter|57 croissant
+Flour, white|dqiq|Wheat flour, white, all-purpose, unenriched|
+Sugar|zokkor|Sugars, granulated|4 teaspoon
+Honey|ghasel|Honey|21 tablespoon
+Jam|gamm|Jams and preserves|20 tablespoon
+Potato, raw|patata|Potatoes, flesh and skin, raw|
+Potato, boiled|patata|Potatoes, boiled, cooked without skin, flesh, without salt|
+Potato, baked with skin|patata|Potatoes, baked, flesh and skin, without salt|
+Sweet potato, raw|patata helwa|Sweet potato, raw, unprepared|
+Sweet potato, baked|patata helwa|Sweet potato, cooked, baked in skin, flesh, without salt|
+Broccoli, raw|brokkoli|Broccoli, raw|
+Broccoli, boiled|brokkoli|Broccoli, cooked, boiled, drained, without salt|
+Cauliflower, raw|pastard|Cauliflower, raw|
+Cabbage, raw|kabocci|Cabbage, raw|
+Carrot, raw|karrotti zunnarija|Carrots, raw|61 carrot
+Tomato|tadam|Tomatoes, red, ripe, raw, year round average|123 tomato
+Cherry tomatoes|tadam|Tomatoes, red, ripe, raw, year round average|17 tomato
+Cucumber|hjar|Cucumber, with peel, raw|
+Lettuce, iceberg|hass salad|Lettuce, iceberg (includes crisphead types), raw|
+Lettuce, romaine|hass salad cos|Lettuce, cos or romaine, raw|
+Rocket|aruka arugula salad|Arugula, raw|
+Spinach, raw|spinaci|Spinach, raw|
+Spinach, cooked|spinaci|Spinach, cooked, boiled, drained, without salt|
+Red pepper, raw|bzar ahmar|Peppers, sweet, red, raw|119 pepper
+Green pepper, raw|bzar|Peppers, sweet, green, raw|119 pepper
+Onion, raw|basla|Onions, raw|110 onion
+Garlic|tewm|Garlic, raw|3 clove
+Mushrooms, raw|faqqiegh|Mushrooms, white, raw|
+Courgette, raw|zucchini qarabaghli|Squash, summer, zucchini, includes skin, raw|196 courgette
+Aubergine, raw|eggplant brungiel|Eggplant, raw|
+Pumpkin, raw|qara|Pumpkin, raw|
+Green beans, raw|fazola|Beans, snap, green, raw|
+Peas, frozen|pizelli|Peas, green, frozen, unprepared|
+Sweetcorn, canned, drained|qamh|Corn, sweet, yellow, canned, whole kernel, drained solids|
+Artichoke, boiled|qaqocc|Artichokes, (globe or french), cooked, boiled, drained, without salt|
+Asparagus, raw||Asparagus, raw|
+Beetroot, raw|pitravi|Beets, raw|
+Celery, raw|krafes|Celery, raw|
+Kale, raw||Kale, raw|
+Avocado||Avocados, raw, all commercial varieties|136 avocado
+Olives, black|zebbug|Olives, ripe, canned (small-extra large)|
+Chickpeas, canned|cicri|Chickpeas (garbanzo beans, bengal gram), mature seeds, canned, drained solids|
+Lentils, cooked|ghazz|Lentils, mature seeds, cooked, boiled, without salt|
+Lentils, dry|ghazz|Lentils, raw|
+Kidney beans, canned|fazola|Beans, kidney, red, mature seeds, canned, drained solids|
+Broad beans, cooked|ful fava|Broadbeans (fava beans), mature seeds, cooked, boiled, without salt|
+Hummus||Hummus, commercial|
+Tofu, firm||Tofu, raw, firm, prepared with calcium sulfate|
+Apple|tuffieha|Apples, raw, with skin|182 apple
+Banana||Bananas, raw|118 banana
+Orange|laringa|Oranges, raw, all commercial varieties|131 orange
+Mandarin|clementine|Tangerines, (mandarin oranges), raw|88 mandarin
+Pear|langasa|Pears, raw|178 pear
+Peach|hawha|Peaches, yellow, raw|150 peach
+Nectarine||Nectarines, raw|142 nectarine
+Grapes|gheneb|Grapes, red or green (European type, such as Thompson seedless), raw|
+Strawberries|frawli|Strawberries, raw|12 strawberry
+Blueberries||Blueberries, raw|
+Raspberries||Raspberries, raw|
+Kiwi||Kiwifruit, green, raw|69 kiwi
+Mango||Mangos, raw|
+Pineapple|ananas|Pineapple, raw, all varieties|
+Watermelon|dulliegha|Watermelon, raw|
+Melon, cantaloupe|bettieha|Melons, cantaloupe, raw|
+Melon, honeydew|bettieha|Melons, honeydew, raw|
+Lemon|lumija|Lemons, raw, without peel|
+Pomegranate|rummien|Pomegranates, raw|
+Prickly pear|bajtar tax-xewk|Prickly pears, raw|
+Fig, fresh|tin|Figs, raw|50 fig
+Dates, dried|tamal|Dates, medjool|24 date
+Raisins|zbib|Raisins, seedless|
+Almonds|lewz nuts|Nuts, almonds|
+Walnuts|gewz nuts|Nuts, walnuts, english|
+Cashews|nuts|Nuts, cashew nuts, raw|
+Hazelnuts|gellewz nuts|Nuts, hazelnuts or filberts|
+Pistachios|nuts|Nuts, pistachio nuts, raw|
+Peanuts, roasted|karawett nuts|Peanuts, all types, dry-roasted, without salt|
+Peanut butter||Peanut butter, smooth style, without salt|16 tablespoon
+Chia seeds||Seeds, chia seeds, dried|
+Flaxseed|linseed|Seeds, flaxseed|
+Dark chocolate 70-85%|cikkulata|Chocolate, dark, 70-85% cacao solids|
+Milk chocolate|cikkulata|Candies, milk chocolate|
+Popcorn, air-popped||Snacks, popcorn, air-popped|
+Crisps, salted|chips|Snacks, potato chips, plain, salted|
+Ice cream, vanilla|gelat|Ice creams, vanilla|
+Orange juice|meraq|Orange juice, raw|
+Cola||Beverages, carbonated, cola, regular|
+Coffee, black|kafe|Beverages, coffee, brewed, prepared with tap water|
+Beer|birra|Alcoholic beverage, beer, regular, all|
+Wine, red|inbid|Alcoholic beverage, wine, table, red|
+Wine, white|inbid|Alcoholic beverage, wine, table, white|
+Whey protein powder|shake|Beverages, Protein powder whey based|
