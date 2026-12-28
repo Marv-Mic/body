@@ -3,7 +3,9 @@ package mt.marvin.body
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Bitmap
@@ -70,7 +72,13 @@ class MainActivity : Activity() {
         web.addJavascriptInterface(Phone(), "Phone")
         setContentView(web)
         web.loadUrl(PAGE)
+        if (state == null) go(intent)
     }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); go(i) }
+
+    /** A tap on a widget. Only these three words are let through. */
+    private fun go(i: Intent) { i.getStringExtra("go")?.let { if (it in Widgets.KINDS) js("go", it) } }
 
     override fun onResume() { super.onResume(); if (ready) js("resume") }
 
@@ -92,6 +100,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun load(): String = store.load()
         @JavascriptInterface fun save(text: String) {
             try { store.save(text) } catch (e: java.io.IOException) { say("Couldn't save. Is the phone's storage full?") }
+        }
+        /** The few numbers the widgets show. */
+        @JavascriptInterface fun widget(text: String) = try { Widgets.store(this@MainActivity).save(text); Widgets.refresh(this@MainActivity) } catch (e: java.io.IOException) { }
+        @JavascriptInterface fun pin(kind: String) = runOnUiThread {
+            val m = AppWidgetManager.getInstance(this@MainActivity)
+            val cls = Widgets.KINDS[kind]
+            if (cls != null && !(m.isRequestPinAppWidgetSupported && m.requestPinAppWidget(ComponentName(this@MainActivity, cls), null, null)))
+                say("Hold an empty spot on your home screen, tap Widgets, then Body")
         }
         @JavascriptInterface fun build(): String = Updater.current(this@MainActivity).toString()
 

@@ -390,6 +390,12 @@ function nextLift(S, name, today, range) {
   }
   return say(kg, Math.min(x.hi, low + 1), 'Same weight, one more rep than last time.');
 }
+/* The few numbers the home screen widgets need. */
+function widgetData(S, t) {
+  if (!S.profile || !S.plans.length) return {};
+  const p = planFor(S, t), e = totals(dayLog(S, t)), R = S.train ? routine(S.train) : [], w = R.length && R[nextWorkout(S)], l = S.workouts[S.workouts.length - 1];
+  return { d: t, k: p.k, p: p.p, c: p.c, f: p.f, ek: Math.round(e.k), ep: Math.round(e.p), ec: Math.round(e.c), ef: Math.round(e.f), w: w && w.ex.length ? { n: w.n, ex: w.ex.length, sets: sum(w.ex, x => x.sets) } : null, live: S.draft ? S.draft.name : '', last: l ? l.d : '', green: S.accent === 'green' };
+}
 /* Hard sets per muscle. sets: a muscle that only helps counts as half. direct: only exercises aimed at it, which is how the weekly limits count. */
 function volume(S, from, to) {
   const zero = () => Object.fromEntries(MUSCLES.map(m => [m, 0])), v = zero(), direct = zero(), day = Object.fromEntries(MUSCLES.map(m => [m, {}]));
