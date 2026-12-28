@@ -9,9 +9,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Keeps the AI service's key on this phone only, locked with a key inside the phone's security chip. Never shown to the page, never in a copy. */
-class Vault(dir: File) {
-    private val file = File(dir, "service.key")
+/** Keeps a key on this phone only, locked with a key inside the phone's security chip. Never shown to the page, never in a copy. */
+class Vault(dir: File, name: String = "service.key") {
+    private val file = File(dir, name)
 
     val has get() = file.exists()
 

@@ -43,6 +43,9 @@ class MainActivity : Activity() {
     private val work = Executors.newSingleThreadExecutor()
     private val asking = Executors.newSingleThreadExecutor()      // a slow answer never holds up the rest
     private lateinit var vault: Vault
+    private lateinit var pc: Sync
+    private lateinit var marks: Store
+    private val syncing = Executors.newSingleThreadExecutor()
     private val plates by lazy { File(filesDir, "plates").apply { mkdirs() } }
     private val photo get() = File(cacheDir, "label/label.jpg")
     private var ready = false
@@ -54,6 +57,8 @@ class MainActivity : Activity() {
         super.onCreate(state)
         store = Store(filesDir)
         vault = Vault(filesDir)
+        pc = Sync(Vault(filesDir, "pc.key"))
+        marks = Store(filesDir, "sync.json")
         web = WebView(this)
         web.setBackgroundColor(getColor(R.color.bg))
         web.isVerticalScrollBarEnabled = false
@@ -82,7 +87,7 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); if (ready) js("resume") }
 
-    override fun onDestroy() { web.destroy(); work.shutdown(); asking.shutdown(); super.onDestroy() }
+    override fun onDestroy() { web.destroy(); work.shutdown(); asking.shutdown(); syncing.shutdown(); super.onDestroy() }
 
     @Deprecated("Still the simplest way to share the back button with the page")
     override fun onBackPressed() {
@@ -137,6 +142,19 @@ class MainActivity : Activity() {
         @JavascriptInterface fun lookup(code: String) { work.execute { js("product", Lookup.find(code)) } }
 
         @JavascriptInterface fun label() = runOnUiThread { shoot(LABEL) }
+
+        /* PC version: off until he scans the code on his own PC page. */
+        @JavascriptInterface fun syncOn(): Boolean = pc.on
+        @JavascriptInterface fun syncLoad(): String = marks.load()
+        @JavascriptInterface fun syncSave(text: String) { try { marks.save(text) } catch (e: java.io.IOException) { } }
+        @JavascriptInterface fun syncOff() = pc.off()
+        @JavascriptInterface fun sync(text: String) { syncing.execute { js("synced", pc.send(text).put("n", JSONObject(text).optInt("n")).toString()) } }
+        @JavascriptInterface fun pair() = runOnUiThread {
+            val o = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
+            GmsBarcodeScanning.getClient(this@MainActivity, o).startScan()
+                .addOnSuccessListener { b -> say("Connecting..."); val t = b.rawValue ?: ""; syncing.execute { js("paired", pc.pair(t).toString()) } }
+                .addOnFailureListener { say("The scanner isn't ready. The first time, it needs internet for a moment to install.") }
+        }
 
         /* Photo of a plate: off until a key is put in. */
         @JavascriptInterface fun plateOn(): Boolean = vault.has

@@ -7,3 +7,5 @@ Food, weight and training log for Android, with a coach that learns the real dai
 - `tools/make_foods.py`: builds `web/foods.js` from USDA SR28 (public domain).
 - Barcode data: Open Food Facts (ODbL). Font: Plus Jakarta Sans (OFL, see FONT-LICENSE.txt).
 - Plate photos: Google Gemini, off until a key is put in on the phone (`Plate.kt`, `Vault.kt`). The key is encrypted on the phone and never belongs in this repo.
+- PC version: `script/` (Apps Script inside his own Google Sheet, see `script/SETUP.md`), `web/sync.js` (merging) and `Sync.kt` (phone side). Off until the phone scans the code on the PC page. QR code: qrcode-generator (MIT).
+- Widgets: `Widgets.kt`, fed by `widgetData` in `web/core.js`.
