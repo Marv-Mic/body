@@ -202,12 +202,15 @@ const LAND = {
   glutes: { mev: 0, mav: [4, 12], mrv: [12, 12, 18, 25, 30] }, calves: { mev: 8, mav: [8, 16], mrv: [12, 16, 20, 25, 30] }, core: { mev: 0, mav: [10, 16], mrv: [12, 25, 25, 25, 25] }
 };
 const SESSION_MAX = 12;
+/* His own ranges, muscle by muscle: { chest: { lo, hi, max } }. They replace the averages above. */
+let LIMITS = {};
 /* Where a muscle's week stands. New lifters grow on less, so their range starts and ends lower. */
 function zone(x, level) {
-  const l = LAND[x.m]; if (!l) return null;
-  const mrv = l.mrv[x.days < 2 && x.direct > l.mrv[0] ? 0 : clamp(x.days, 2, 5) - 1], fresh = level === 'new', mev = fresh ? Math.round(l.mev / 2) : l.mev, lo = Math.min(fresh ? Math.max(mev, 4) : l.mav[0], mrv), hi = Math.min(fresh ? l.mav[0] : l.mav[1], mrv);
+  const l = LAND[x.m], own = LIMITS[x.m]; if (!l) return null;
+  let mrv = l.mrv[x.days < 2 && x.direct > l.mrv[0] ? 0 : clamp(x.days, 2, 5) - 1], fresh = level === 'new', mev = own ? Math.min(l.mev, own.lo) : fresh ? Math.round(l.mev / 2) : l.mev, lo = own ? own.lo : Math.min(fresh ? Math.max(mev, 4) : l.mav[0], mrv), hi = own ? own.hi : Math.min(fresh ? l.mav[0] : l.mav[1], mrv);
+  if (own) mrv = own.max;
   const d = x.direct, is = d > mrv ? 'over' : d > hi ? 'high' : d >= lo ? 'best' : Math.max(d, x.sets) >= mev && x.sets > 0 ? 'ok' : mev ? 'low' : 'none';
-  return { mev, lo, hi, mrv, is, say: { over: 'too much', high: 'high', best: 'best range', ok: 'enough to grow', low: 'too little', none: 'optional' }[is] };
+  return { mev, lo, hi, mrv, is, own: !!own, say: { over: 'too much', high: 'high', best: 'best range', ok: 'enough to grow', low: 'too little', none: 'optional' }[is] };
 }
 /* name | main muscles | helped muscles | reps low-high | kg step (0 = body weight) */
 const EX = Object.fromEntries(`Barbell squat|quads|glutes hamstrings|6-10|2.5
@@ -313,7 +316,7 @@ const PLANS = {};
 /* The week's workouts for his days, kit and experience. Beginners do one set less of each. */
 function routine(T) {
   if (T.custom) return T.custom;
-  const key = [T.days, T.kit, T.level].join(); if (PLANS[key]) return PLANS[key];
+  const key = [T.days, T.kit, T.level, JSON.stringify(LIMITS)].join(); if (PLANS[key]) return PLANS[key];
   const R = SPLITS[T.days].map(([n, s]) => ({
     n, ex: s.split(' ').map(x => { const m = /^(push2(?=\d)|row2(?=\d)|[a-z]+)(\d)$/.exec(x), e = MOVES[T.kit][m[1]]; return e && { n: e, sets: Math.max(2, +m[2] - (T.level === 'new' ? 1 : 0)) }; })
       .filter(Boolean).reduce((l, e) => { const o = l.find(q => q.n === e.n); if (o) o.sets = Math.min(5, o.sets + e.sets - 1); else l.push(e); return l; }, [])
@@ -346,7 +349,7 @@ const listOf = l => l.join(', ').replace(/, ([^,]*)$/, ' and $1');
 /* What the coach thinks of a week he built himself. */
 function planAdvice(R, level) {
   const v = planVolume(R).map(x => ({ ...x, z: zone(x, level) })).filter(x => x.z), out = [], say = (l, f) => { if (l.length) out.push(f(listOf(l.map(x => mname(x.m))), l)); };
-  say(v.filter(x => x.z.is === 'over'), (n, l) => `Too much for ${n}: ${l.map(x => `${x.direct} sets, and most people recover from ${x.z.mrv} at most`).join('; ')}. Take some off${l.some(x => x.days < 2) ? ' or spread them over two days' : ''}.`);
+  say(v.filter(x => x.z.is === 'over'), (n, l) => `Too much for ${n}: ${l.map(x => `${x.direct} sets, and ${x.z.own ? 'your limit is' : 'most people recover from at most'} ${x.z.mrv}`).join('; ')}. Take some off${l.some(x => x.days < 2) ? ' or spread them over two days' : ''}.`);
   say(v.filter(x => x.most > SESSION_MAX && x.z.is !== 'over'), n => `Over ${SESSION_MAX} sets for ${n} in one workout. The last ones do little, so move some to another day.`);
   say(v.filter(x => x.z.is === 'low' && !x.direct), n => `Nothing aimed at ${n} yet.`);
   say(v.filter(x => x.z.is === 'low' && x.direct), (n, l) => `Too little for ${n} to grow: ${l.map(x => `${x.sets} of at least ${x.z.mev}`).join(', ')}.`);
@@ -461,7 +464,7 @@ function coach(S, today) {
     else if (dayNo(today) - dayNo(first) >= 14) {
       const v = volume(S, addDays(today, -14), y).map(x => ({ ...x, sets: x.sets / 2, direct: x.direct / 2, days: Math.round(x.days / 2) })).map(x => ({ ...x, z: zone(x, S.train.level) })).filter(x => x.z);
       const over = v.filter(x => x.z.is === 'over'), low = v.filter(x => x.z.is === 'low').sort((a, b) => a.sets / a.z.mev - b.sets / b.z.mev).slice(0, 3);
-      if (over.length) add(72, `Too many sets for ${listOf(over.map(x => mname(x.m)))}`, `${over.map(x => `${r1(x.direct)} a week for ${mname(x.m)}, and most people recover from about ${x.z.mrv}`).join('; ')}. Doing less will probably work better${goal === 'lose' ? ', even more so while eating less' : ''}.`, 'rp');
+      if (over.length) add(72, `Too many sets for ${listOf(over.map(x => mname(x.m)))}`, `${over.map(x => `${r1(x.direct)} a week for ${mname(x.m)}, and ${x.z.own ? 'your limit is' : 'most people recover from about'} ${x.z.mrv}`).join('; ')}. Doing less will probably work better${goal === 'lose' ? ', even more so while eating less' : ''}.`, 'rp');
       if (low.length) add(55, `${listOf(low.map(x => mname(x.m))).replace(/^./, c => c.toUpperCase())} need more work`, `Over the last two weeks you did ${low.map(x => `${r1(x.sets)} of at least ${x.z.mev} sets a week for ${mname(x.m)}`).join(', ')}. In My plan, "Fill the gaps" can add them for you.`, 'rp');
     }
     const names = [...new Set(S.workouts.filter(w => w.d >= addDays(today, -28)).flatMap(w => w.ex.filter(e => e.sets && e.sets.length).map(e => e.n)))];
