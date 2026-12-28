@@ -411,6 +411,21 @@ const SRC = {
   rp: ['RP Strength volume guides', 'https://help.rpstrength.com/hc/en-us/articles/32433153518359-Chest'],
   surplus: ['Helms 2023', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10620361/']
 };
+/* The AI's answer, made safe: known foods use the app's own numbers, everything else has to add up. */
+function plateItems(l) {
+  const n = (v, hi) => clamp(+v || 0, 0, hi);
+  return (Array.isArray(l) ? l : []).slice(0, 20).map(i => {
+    const name = String(i.name || '').trim().slice(0, 60), g = Math.round(n(i.grams, 2000)), f = FOODS.find(x => x.n === i.match);
+    if (!name || !g) return null;
+    let x = f && { k: f.k, p: f.p, c: f.c, f: f.f, fib: f.fib };
+    if (!x) {
+      let p = n(i.protein, 100), c = n(i.carbs, 100), t = n(i.fat, 100); const all = p + c + t; if (all > 100) [p, c, t] = [p, c, t].map(v => v / all * 100);
+      const est = p * 4 + c * 4 + t * 9, k = n(i.kcal, 900);      // more than the macros explain can be alcohol or fibre, less can't be right
+      x = { k: Math.round(k < est * 0.85 ? est : k), p: r1(p), c: r1(c), f: r1(t), fib: null };
+    }
+    return { n: f ? f.n : name, ...(f ? { fid: f.id } : {}), g, x, ...(i.seen === false ? { hid: true } : {}) };
+  }).filter(Boolean);
+}
 function fullDays(S, from, to) {
   const m = {};
   for (const l of S.log) if (l.d >= from && l.d <= to) (m[l.d] = m[l.d] || []).push(l);
@@ -447,6 +462,8 @@ function coach(S, today) {
   } else if (goal === 'lose' && pct < -1.05) add(95, 'You are losing weight too fast', `About ${Math.abs(r1(b.perWeek))} kg a week, which is ${Math.abs(r1(pct))}% of your weight. Above about 1% a week you risk losing muscle too. Eat up to your full target; the plan also moves up by itself.`);
   else if (goal === 'build' && pct > 0.55) add(80, 'You are gaining faster than muscle can grow', `About ${r1(b.perWeek)} kg a week. Faster gain mostly adds fat, so the plan will ease your calories down.`, 'surplus');
 
+  const est = wk.flatMap(d => d.l).filter(l => l.est), share = sum(est, l => l.k) / (sum(wk, d => d.k) || 1);
+  if (wk.length >= 4 && share > 0.4) add(55, 'A lot of this week is guessed from photos', `About ${Math.round(share * 100)}% of your calories. Photo guesses are often too low on big plates, so weigh your biggest or fattiest foods when you can. It makes everything I tell you more accurate.`);
   if (wk.length >= 4) {
     const p = avg(wk, d => d.p), k = avg(wk, d => d.k);
     if (p < plan.p * 0.85) add(goal === 'lose' ? 85 : 75, 'Protein is running low', `You averaged ${Math.round(p)} g a day this week and the target is ${plan.p} g. ${goal === 'lose' ? 'While losing weight, protein is what protects your muscle.' : 'Your muscles need it to grow back stronger.'} Adding about ${r5(plan.p - p)} g a day fixes it.`, goal === 'lose' ? 'deficit' : 'morton');

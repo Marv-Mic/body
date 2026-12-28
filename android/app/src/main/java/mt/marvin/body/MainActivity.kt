@@ -2,12 +2,21 @@ package mt.marvin.body
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
+import android.text.InputType
+import android.util.Base64
+import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -30,6 +39,9 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var store: Store
     private val work = Executors.newSingleThreadExecutor()
+    private val asking = Executors.newSingleThreadExecutor()      // a slow answer never holds up the rest
+    private lateinit var vault: Vault
+    private val plates by lazy { File(filesDir, "plates").apply { mkdirs() } }
     private val photo get() = File(cacheDir, "label/label.jpg")
     private var ready = false
     private val waiting = ArrayList<String>()
@@ -39,6 +51,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         store = Store(filesDir)
+        vault = Vault(filesDir)
         web = WebView(this)
         web.setBackgroundColor(getColor(R.color.bg))
         web.isVerticalScrollBarEnabled = false
@@ -61,7 +74,7 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); if (ready) js("resume") }
 
-    override fun onDestroy() { web.destroy(); work.shutdown(); super.onDestroy() }
+    override fun onDestroy() { web.destroy(); work.shutdown(); asking.shutdown(); super.onDestroy() }
 
     @Deprecated("Still the simplest way to share the back button with the page")
     override fun onBackPressed() {
@@ -107,14 +120,26 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun lookup(code: String) { work.execute { js("product", Lookup.find(code)) } }
 
-        @JavascriptInterface fun label() = runOnUiThread {
-            photo.parentFile?.mkdirs()
-            photo.delete()
-            val uri = FileProvider.getUriForFile(this@MainActivity, "mt.marvin.body.files", photo)
-            val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
-                .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            try { ask(i, LABEL) } catch (e: ActivityNotFoundException) { say("No camera app found") }
+        @JavascriptInterface fun label() = runOnUiThread { shoot(LABEL) }
+
+        /* Photo of a plate: off until a key is put in. */
+        @JavascriptInterface fun plateOn(): Boolean = vault.has
+        @JavascriptInterface fun plateKey() = runOnUiThread { askKey() }
+        @JavascriptInterface fun plateOff() = vault.set(null)
+        @JavascriptInterface fun plate() = runOnUiThread { shoot(PLATE) }
+        @JavascriptInterface fun plateImage(id: String): String = try { "data:image/jpeg;base64," + base64(id) } catch (e: java.io.IOException) { "" }
+        @JavascriptInterface fun plateDrop(id: String) { plateFile(id).delete() }
+        /** Clears photos the page no longer knows about. Fresh ones are left alone, they may still be on their way to the page. */
+        @JavascriptInterface fun platesKeep(ids: String) {
+            val keep = JSONArray(ids).let { a -> (0 until a.length()).map { "${a.getString(it)}.jpg" } }
+            plates.listFiles()?.filter { it.name !in keep && it.lastModified() < System.currentTimeMillis() - 3_600_000 }?.forEach { it.delete() }
         }
+        @JavascriptInterface fun plateSend(id: String, note: String, names: String) { asking.execute {
+            val key = vault.get()
+            val r = if (key == null) JSONObject().put("error", "key")
+                else try { Plate.ask(key, base64(id), note, JSONArray(names)) } catch (e: java.io.IOException) { JSONObject().put("error", "gone") }
+            js("plateDone", r.put("id", id).toString())
+        } }
 
         @JavascriptInterface fun exportCopy(text: String) = runOnUiThread {
             copy = text
@@ -136,14 +161,61 @@ class MainActivity : Activity() {
         } }
     }
 
+    private fun shoot(code: Int) {
+        photo.parentFile?.mkdirs()
+        photo.delete()
+        val uri = FileProvider.getUriForFile(this, "mt.marvin.body.files", photo)
+        val i = Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try { ask(i, code) } catch (e: ActivityNotFoundException) { say("No camera app found") }
+    }
+
+    private fun plateFile(id: String): File { require(id.matches(Regex("[0-9a-z]{1,20}"))); return File(plates, "$id.jpg") }
+    private fun base64(id: String): String = Base64.encodeToString(plateFile(id).readBytes(), Base64.NO_WRAP)
+
+    /** Small copy without place, time or phone details. The full photo is deleted. */
+    private fun keepPlate() = work.execute {
+        val id = System.currentTimeMillis().toString(36)
+        try {
+            val small = ImageDecoder.decodeBitmap(ImageDecoder.createSource(photo)) { d, info, _ ->
+                val k = minOf(1.0, 1280.0 / maxOf(info.size.width, info.size.height))
+                d.setTargetSize((info.size.width * k).toInt().coerceAtLeast(1), (info.size.height * k).toInt().coerceAtLeast(1))
+                d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+            plateFile(id).outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            js("plated", id)
+        } catch (e: java.io.IOException) { say("Couldn't open the photo") } finally { photo.delete() }
+    }
+
+    /** The key is typed in a window of the phone itself, so the page never sees it. */
+    private fun askKey() {
+        val box = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            hint = "Paste the key here"
+            importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val d = AlertDialog.Builder(this).setTitle("Your Gemini key").setView(FrameLayout(this).apply { setPadding(pad, 0, pad, 0); addView(box) })
+            .setMessage("It stays locked on this phone and is only used for plate photos.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val k = box.text.toString().trim()
+                if (!k.matches(Regex("[A-Za-z0-9._-]{20,200}"))) say("That doesn't look like a key. Copy the whole key and try again.")
+                else try { vault.set(k); js("plateReady") } catch (e: Exception) { say("The phone couldn't lock the key away, so it wasn't saved") }
+            }.create()
+        d.window?.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        d.show()
+    }
+
     @Suppress("DEPRECATION")
     private fun ask(i: Intent, code: Int) = startActivityForResult(i, code)
 
     @Deprecated("Pairs with startActivityForResult")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
-        if (result != RESULT_OK) { if (code == LABEL) photo.delete(); return }
+        if (result != RESULT_OK) { if (code == LABEL || code == PLATE) photo.delete(); return }
         when (code) {
             LABEL -> readLabel()
+            PLATE -> keepPlate()
             EXPORT -> data?.data?.let { uri -> val t = copy ?: store.load(); work.execute {
                 say(try { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(t.toByteArray()) }; "Copy saved" } catch (e: Exception) { "Couldn't save the copy" })
             } }
@@ -183,5 +255,6 @@ class MainActivity : Activity() {
         private const val LABEL = 1
         private const val EXPORT = 2
         private const val IMPORT = 3
+        private const val PLATE = 4
     }
 }
