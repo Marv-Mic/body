@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Internet is only used by the app to look up a new barcode and when you tap "Check for update". -->
+    <!-- Internet is only used by the app to look up a new barcode, for a plate photo you send yourself, and when you tap "Check for update". -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

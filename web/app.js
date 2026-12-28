@@ -8,7 +8,7 @@ const val = s => { const v = parseFloat(String(s).replace(',', '.')); return isF
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const today = () => localDay();
 const nice = (d, long) => { const n = dayNo(d) - dayNo(today()); return n === 0 ? 'Today' : n === -1 ? 'Yesterday' : new Date(dayNo(d) * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: long ? 'long' : 'short' }); };
-const EMPTY = () => ({ v: 1, theme: 'light', accent: 'blue', profile: null, foods: [], used: {}, log: [], weights: {}, days: {}, plans: [], train: null, workouts: [], draft: null, notes: {}, exs: {}, place: 'gym', home: null, limits: {} });
+const EMPTY = () => ({ v: 1, theme: 'light', accent: 'blue', profile: null, foods: [], used: {}, log: [], weights: {}, days: {}, plans: [], train: null, workouts: [], draft: null, notes: {}, exs: {}, place: 'gym', home: null, limits: {}, plates: [] });
 const IC = {
   today: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', weight: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a6 6 0 0 1 8 0l-3 3h-2z"/>', train: '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>', coach: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
@@ -66,7 +66,8 @@ const VIEW = {
     ${tips.length ? `<button class="card row" style="width:100%" data-a="tab" data-v="coach">${tile('coach', 'ta')}<span class="g"><h3>${h(tips[0].t)}</h3><small>${h(tips[0].b.split('. ')[0])}.</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>` : ''}
     <section class="card"><button class="row" style="width:100%" data-a="weigh" data-d="${day}">${tile('weight', 'tf')}<span class="g"><h3>Weight</h3><small>${w ? 'Weighed ' + (now ? 'today' : 'that day') : 'Best in the morning, before eating'}</small></span><b class="n">${w ? kg1(w) + ' kg' : 'Add'}</b></button></section>
     ${fits.length ? `<section class="card"><h3>Fits what you have left</h3>${fits.map(x => `<button class="li" data-a="food" data-id="${h(x.food.id)}" data-g="${x.g}"><span class="g">${h(x.food.n)}<small>${amount(x.food, x.g)}</small></span><span class="n">${Math.round(x.p)} g protein<small style="text-align:right">${x.k} kcal</small></span></button>`).join('')}</section>` : ''}
-    ${MEALS.map(m => { const l = L.filter(x => x.meal === m); return l.length ? `<section class="card"><div class="row">${tile(...MEALIC[m])}<h3 class="g">${m}</h3><span class="m n">${nf(sum(l, x => x.k))} kcal</span></div>${l.map(x => `<button class="li" data-a="entry" data-id="${x.id}"><span class="g">${h(x.n)}<small>${x.amt ? h(x.amt) : nf(x.g) + ' g'}</small></span><span class="n">${nf(x.k)}<small style="text-align:right">${Math.round(x.p)} g protein</small></span></button>`).join('')}</section>` : ''; }).join('')}
+    ${S.plates.filter(x => now || x.d === day).map(plateCard).join('')}
+    ${MEALS.map(m => { const l = L.filter(x => x.meal === m); return l.length ? `<section class="card"><div class="row">${tile(...MEALIC[m])}<h3 class="g">${m}</h3><span class="m n">${nf(sum(l, x => x.k))} kcal</span></div>${l.map(x => `<button class="li" data-a="entry" data-id="${x.id}"><span class="g">${h(x.n)}<small>${x.amt ? h(x.amt) : nf(x.g) + ' g'}${x.est ? ', photo estimate' : ''}</small></span><span class="n">${nf(x.k)}<small style="text-align:right">${Math.round(x.p)} g protein</small></span></button>`).join('')}</section>` : ''; }).join('')}
     ${!L.length ? `<section class="card"><h3>Nothing logged ${now ? 'yet' : 'that day'}</h3><p class="m">Tap Add food and type something like "2 eggs" or "80g oats".</p></section>` : `<button class="full m" style="text-align:center" data-a="partial">${part ? 'Marked as incomplete, so the coach skips this day. Undo?' : 'Didn\'t log everything? Mark this day as incomplete'}</button>`}
     <button class="pill main fab" data-a="add">${ic('plus').replace('<svg', '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"')}Add food</button>`;
   },
@@ -113,16 +114,38 @@ const volKey = '<p class="m">Hard sets aimed at each muscle. The shaded part is 
 const placeSeg = () => `<label>Training at</label>${seg('place', S.place, [['home', 'My home gym'], ['gym', 'Another gym']])}${S.place === 'home' ? `<button class="m" style="min-height:44px;text-decoration:underline" data-a="homekit">What my home gym has</button>` : ''}`;
 const amount = (f, g) => f.pc && Math.abs(g / f.pc[0] - Math.round(g / f.pc[0] * 2) / 2) < 0.02 ? `${nf(g / f.pc[0], 1)} ${f.pc[1]}${g / f.pc[0] > 1 ? 's' : ''} (${nf(g)} g)` : nf(g) + ' g';
 
+/* ---------- photo of a plate ---------- */
+const sending = new Set(), pics = {};
+const PERR = { offline: 'No internet right now. The photo waits on your phone and goes out when you open the app with internet.', key: 'Google didn\'t accept the key. Check it in Settings.', credit: 'The Gemini credit is used up. Top it up, then try again.', limit: 'Google\'s limit is reached for now. Try again later.', busy: 'Google is busy. Try again in a few minutes.', unclear: 'It couldn\'t make sense of this photo. Try again, or log it by hand.', app: 'Google changed something, so the app needs an update.' };
+const sizeOf = i => portion(i.x, i.g), plateSum = p => totals(p.items.map(sizeOf));
+const plateCard = p => `<button class="card row" style="width:100%" data-a="openplate" data-id="${h(p.id)}">${tile('cam', 'ta')}<span class="g"><h3>Photo of your ${h(p.meal.toLowerCase())}${p.d === day ? '' : ', ' + h(nice(p.d).toLowerCase())}</h3><small>${sending.has(p.id) ? 'Estimating...' : p.st === 'ok' ? `About ${nf(plateSum(p).k)} kcal. Check it to add it.` : p.st === 'wait' && p.err === 'offline' ? 'Waiting for internet, not counted yet' : 'Not counted yet'}</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>`;
+const plateTotal = p => { const t = plateSum(p); return `<div class="big n" style="margin-top:14px">${nf(t.k)}<small style="letter-spacing:0;font-weight:500"> kcal, roughly</small></div><small class="n">${Math.round(t.p)} g protein, ${Math.round(t.c)} g carbs, ${Math.round(t.f)} g fat</small>`; };
+const picOf = p => { const u = pics[p.id] ??= Bridge.plateImage(p.id); return u.startsWith('data:image/') ? `<img src="${h(u)}" alt="Your photo" class="pic">` : ''; };
+function sendPlate(p) { if (sending.has(p.id)) return; p.st = 'wait'; delete p.err; sending.add(p.id); save(); Bridge.plateSend(p.id, p.note || '', FOODS.map(f => f.n)); }
+function dropPlate(p) { S.plates = S.plates.filter(x => x !== p); delete pics[p.id]; Bridge.plateDrop(p.id); }
+const retryPlates = () => S.plates.filter(p => p.st === 'wait' && (!p.err || p.err === 'offline')).forEach(sendPlate);
+
 const SHEET = {
+  plateinfo: () => { const on = Bridge.plateOn(); return head('Photo of a plate') + `<section class="card"><h3>${Bridge.preview ? 'Preview, nothing is sent' : on ? 'Switched on' : 'Switched off'}</h3><p>Take a picture of your food and get a list with estimated grams. You correct it, then it counts.</p><p><b>How good is it?</b> A rough guess. In a 2025 test, the better AI models were off by about a third on average, and too low on big plates. A label or a kitchen scale is always better.</p>
+    <p><b>What gets sent?</b> Only the photo, your note about it and this app's list of food names, to Google's Gemini. Not your weight, your log or your name. Place and time are taken out of the photo.</p><p><b>What does it cost?</b> Roughly 1 to 2 cents a photo, from credit you buy at Google. It needs your own key, which stays locked on this phone.</p>
+    <button class="pill ${on ? '' : 'main'} full" data-a="platekey">${on ? 'Change the key' : 'Put in my key'}</button>${on ? '<button class="pill full bad" data-a="plateoff">Switch off and forget the key</button>' : ''}</section>`; },
+  plate: f => { const p = f.p, busy = sending.has(p.id), meal = `<label>Meal</label>${seg('meal', p.meal, MEALS.map(m => [m, m]))}`;
+    return head('Your plate', icb('rmplate', 'x', 'Delete this photo')) + picOf(p) + (busy ? '<section class="card"><h3>Estimating...</h3><p class="m">This can take up to a minute. You can go back, it carries on.</p></section>' : p.st !== 'ok' ?
+      `<section class="card">${p.err ? `<p>${h(PERR[p.err] || PERR.unclear)}</p>` : ''}${field('pnote', 'Anything the photo doesn\'t show?', p.note, 'maxlength="300" placeholder="Fried in butter, big plate, half eaten"')}${meal}<button class="pill main full" data-a="sendplate">${p.err ? 'Try again' : 'Estimate it'}</button></section>` :
+      `<section class="card"><p class="m">A rough guess from your photo, often too low on big plates. Fix what's wrong, oil and sauce matter most.</p><div id="ptot">${plateTotal(p)}</div>
+      <div class="row wrap" style="gap:8px;margin:12px 0"><button class="pill g" data-a="scale" data-v="0.8">All smaller</button><button class="pill g" data-a="scale" data-v="1.25">All bigger</button></div>
+      ${p.items.map((i, j) => `<div class="li"><span class="g">${h(i.n)}<small><span id="pk${j}">${nf(sizeOf(i).k)}</span> kcal${i.hid ? ', not visible, a guess' : ''}</small></span><input class="gr" inputmode="decimal" data-pg="${j}" value="${nf(i.g).replace(/,/g, '')}" aria-label="Grams of ${h(i.n)}"><span class="m">g</span>${icb('rmplateitem', 'x', 'Remove ' + h(i.n), `data-i="${j}"`)}</div>`).join('') || '<p>No food found in this photo. Add it by hand, or delete the photo.</p>'}
+      <div class="row wrap" style="gap:8px;margin-top:12px"><button class="pill g" data-a="fat" data-id="u04053" data-g="14">+ 1 tbsp oil</button><button class="pill g" data-a="additem">Add a food</button></div>${meal}${p.items.length ? '<button class="pill main full" data-a="saveplate">Looks right, add it</button>' : ''}</section>`); },
   setup: f => `<h1 style="margin-top:20px">Hello</h1><p>A few things to work out your first target. After that it learns from what you log.</p><section class="card">${goalForm(f)}<label>The formula differs for</label>${seg('sex', f.sex, [['m', 'Male'], ['f', 'Female']])}<div class="two">${num('born', 'Year of birth', f.born, 'maxlength="4" placeholder="1995"')}${num('height', 'Height in cm', f.height)}</div>${num('kg', 'Weight in kg', f.kg)}<button class="pill main full" data-a="setup">Work it out</button></section><p class="m" style="padding:0 6px">Everything stays on this phone.</p>${Bridge.preview ? '<button class="pill full" data-a="sample">Back to the sample person</button>' : ''}`,
   goal: f => head('Your goal') + `<section class="card">${goalForm(f)}<button class="pill main full" data-a="setgoal">Save</button></section>`,
   settings: () => head('Settings') + `<section class="card"><h3>Look</h3>${seg('theme', S.theme, [['light', 'Light'], ['dark', 'Dark']])}${seg('accent', S.accent, [['blue', 'Blue'], ['green', 'Green']])}</section>
     <section class="card"><h3>You</h3><div class="two">${num('born', 'Year of birth', S.profile.born)}${num('height', 'Height in cm', S.profile.height)}</div><button class="pill full" data-a="you">Save</button><button class="pill full" data-a="goal">Change goal and pace</button></section>
     <section class="card"><h3>Your data</h3><p class="m">Kept only on this phone. Save a copy now and then, so a lost phone doesn't mean lost months.</p><div class="two" style="margin-top:12px"><button class="pill" data-a="export">Save a copy</button><button class="pill" data-a="import">Load a copy</button></div></section>
+    <section class="card"><button class="row" style="width:100%" data-a="plateinfo"><span class="g"><h3>Photo of a plate</h3><small>${Bridge.preview ? 'Off until you put in a key' : Bridge.plateOn() ? 'On' : 'Off'}</small></span><span class="ic" style="width:24px">${ic('r')}</span></button></section>
     <section class="card"><h3>App</h3><p class="m">Build ${h(Bridge.build())}</p><button class="pill full" data-a="update">Check for update</button></section>
     <p class="m" style="padding:14px 6px">Fresh foods: USDA food tables. Barcodes: Open Food Facts, looked up only when you scan something new.</p>${Bridge.preview ? '<button class="pill full" data-a="empty">Try it empty, from the first screen</button>' : ''}`,
   add: f => head(f.pick ? 'Add ingredient' : 'Add food') + `<input id="q" type="search" placeholder="2 eggs, 80g oats, banana" aria-label="Search food" value="${h(f.q || '')}" autocomplete="off" style="margin-top:12px">
-    <div class="four">${[['label', 'cam', 'Photo of label'], ['scan', 'code', 'Scan barcode'], f.pick ? null : ['dish', 'pot', 'New dish'], ['newfood', 'pen', 'Type it in']].filter(Boolean).map(([a, i, t]) => `<button class="act" data-a="${a}">${ic(i)}${t}</button>`).join('')}</div><div id="res">${results(f)}</div>`,
+    <div class="four">${[['label', 'cam', 'Photo of label'], ['scan', 'code', 'Scan barcode'], f.pick ? null : ['dish', 'pot', 'New dish'], ['newfood', 'pen', 'Type it in']].filter(Boolean).map(([a, i, t]) => `<button class="act" data-a="${a}">${ic(i)}${t}</button>`).join('')}</div>${f.pick ? '' : `<button class="card row" style="width:100%" data-a="plate">${tile('cam', 'ta')}<span class="g"><h3>Photo of your plate</h3><small>Rough estimate that you correct</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>`}<div id="res">${results(f)}</div>`,
   portion: f => { const x = f.food, p = x.pc, g = grams(f), q = portion(x, g || 0), pl = planFor(S, day || today()), e = totals(dayLog(S, day || today())), left = pl ? pl.k - e.k - q.k + (f.old ? f.old.k : 0) : 0;
     return head(h(x.n)) + `<p class="m">${x.brand ? h(x.brand) + ', ' : ''}${nf(x.k)} kcal and ${nf(x.p, 1)} g protein per 100 g</p><section class="card">${p ? seg('unit', f.unit, [['g', 'Grams'], ['pc', h(p[1][0].toUpperCase() + p[1].slice(1)) + ` (${nf(p[0])} g)`]]) : ''}<input id="amt" inputmode="decimal" aria-label="Amount" value="${h(f.amt)}" style="font-size:30px;min-height:68px;text-align:center;margin-top:12px" autocomplete="off">
     <div class="row wrap" style="margin-top:10px;gap:8px">${(f.unit === 'pc' ? [1, 2, 3, 4] : [50, 100, 150, 200]).map(v => `<button class="pill g" data-a="amt" data-v="${v}">${v}</button>`).join('')}</div>
@@ -218,7 +241,7 @@ const move = (l, i, d) => { const j = i + d; if (j >= 0 && j < l.length) [l[i], 
 const target = () => stack.some(s => s.name === 'work') ? 'work' : 'bld';
 function use(f) { S.used[f.id] = { t: Date.now(), c: ((S.used[f.id] || {}).c || 0) + 1 }; }
 function pickFood(f, g) {
-  const last = [...S.log].reverse().find(l => l.fid === f.id), pick = stack.some(s => s.name === 'dish');
+  const last = [...S.log].reverse().find(l => l.fid === f.id), pick = stack.some(s => s.name === 'dish' || s.name === 'plate');
   g = g || (last && last.g) || (f.pc ? f.pc[0] : 100);
   const pc = f.pc && Math.abs(g / f.pc[0] * 2 - Math.round(g / f.pc[0] * 2)) < 0.02;
   open('portion', { food: f, unit: pc ? 'pc' : 'g', amt: String(pc ? r1(g / f.pc[0]) : r1(g)), meal: mealNow(), pick });
@@ -234,6 +257,7 @@ const ACT = {
     const k = d.k, v = d.v; readForm();
     if (k === 'theme' || k === 'accent') { S[k] = v; look(); save(); } else if (k === 'place') { if (v === 'home' && !S.home) return open('homekit', { have: ['db', 'bench'] }); S.place = v; save(); return draw(); } else if (k === 'range') { range = +v; return draw(); }
     else if (k.startsWith('feel')) { S.draft.ex[+k.slice(4)].feel = v; save(); }
+    else if (F.p && k === 'meal') { F.p.meal = v; F.p.note = F.pnote ?? F.p.note; save(); }
     else if (!stack.length) { S.ask[k] = v; return draw(); }
     else if (k === 'unit') { const g = grams(F) || 0; F.unit = v; F.amt = String(v === 'pc' ? r1(g / F.food.pc[0]) : Math.round(g)); } else F[k] = v;
     drawSheet();
@@ -251,7 +275,7 @@ const ACT = {
   log() {
     readForm(); const g = grams(F); if (!need(g > 0 && g <= 5000, 'Enter how much')) return;
     const f = F.food, q = { n: f.n, fid: f.id, g: r1(g), amt: amount(f, g), ...portion(f, g) };
-    if (F.pick) { const i = stack.findIndex(s => s.name === 'dish'); stack[i].data.items.push(q); use(f); save(); return close(stack.length - 1 - i); }
+    if (F.pick) { const i = stack.findIndex(s => s.name === 'dish' || s.name === 'plate'), to = stack[i].data; (to.p || to).items.push(to.p ? { n: f.n, fid: f.id, g: r1(g), x: { k: f.k, p: f.p, c: f.c, f: f.f, fib: f.fib } } : q); use(f); save(); return close(stack.length - 1 - i); }
     if (F.old) Object.assign(F.old, q, { meal: F.meal }); else { S.log.push({ id: uid(), d: day, meal: F.meal, ...q }); use(f); }
     save(); stack = []; draw(); toast(F.old ? 'Saved' : `${f.n} added`);
   },
@@ -274,6 +298,16 @@ const ACT = {
   savedish() { readForm(); if (!need((F.dn || '').trim(), 'Give the dish a name')) return; const t = totals(F.items), w = val(F.cook) || sum(F.items, i => i.g), n = val(F.parts), per = x => r1(x / w * 100), known = F.items.every(i => i.fib != null);
     if (!need(per(t.p) + per(t.c) + per(t.f) <= 101, 'The cooked weight is too low for these ingredients')) return;
     const f = { id: 'm' + uid(), n: F.dn.trim(), brand: 'My dish', k: Math.round(t.k / w * 100), p: per(t.p), c: per(t.c), f: per(t.f), fib: known ? per(sum(F.items, i => i.fib)) : null }; if (n > 0) f.pc = [r1(w / n), 'portion']; S.foods.push(f); save(); stack = stack.filter(s => s.name === 'add'); pickFood(f); },
+  plateinfo: () => open('plateinfo'), platekey: () => Bridge.plateKey(), plateoff: () => { Bridge.plateOff(); draw(); toast('Switched off, the key is gone'); },
+  plate: () => Bridge.plateOn() ? Bridge.plate() : open('plateinfo'),
+  openplate: d => open('plate', { p: S.plates.find(p => p.id === d.id) }),
+  sendplate() { readForm(); const p = F.p; p.note = (F.pnote || '').trim(); sendPlate(p); drawSheet(); },
+  rmplate() { const p = F.p; dropPlate(p); save(); stack = []; draw(); toast('Photo deleted'); },
+  rmplateitem: d => { F.p.items.splice(+d.i, 1); save(); drawSheet(); },
+  scale: d => { F.p.items.forEach(i => i.g = Math.max(1, Math.round(i.g * d.v))); save(); drawSheet(); },
+  fat: d => { const f = findFood(S, d.id), o = F.p.items.find(i => i.fid === d.id); if (o) { o.g = r1(o.g + +d.g); delete o.hid; } else F.p.items.push({ n: f.n, fid: f.id, g: +d.g, x: { k: f.k, p: f.p, c: f.c, f: f.f, fib: f.fib } }); save(); drawSheet(); },
+  saveplate() { const p = F.p, l = p.items.filter(i => i.g > 0); if (!need(l.length, 'Nothing to add')) return; const t = plateSum(p);
+    S.log.push(...l.map(i => ({ id: uid(), d: p.d, meal: p.meal, n: i.n, ...(i.fid ? { fid: i.fid } : {}), g: i.g, est: true, ...sizeOf(i) }))); dropPlate(p); save(); stack = []; draw(); toast(`${nf(t.k)} kcal added to ${p.meal.toLowerCase()}`); },
   weigh: d => open('weigh', { d: d.d, wkg: S.weights[d.d] || '' }),
   saveweigh() { readForm(); const k = val(F.wkg), t = trend(S), l = t[t.length - 1]; if (!need(k >= 35 && k <= 300, 'Enter your weight in kg')) return; if (l && Math.abs(k - l.t) > 5 && !F.sure) { F.sure = 1; return toast(`That is ${Math.abs(k - l.t).toFixed(1)} kg away from your trend. Tap Save again if it's right.`); } S.weights[F.d] = r1(k); save(); close(); toast('Weight saved'); },
   delweigh() { const d = F.d, k = S.weights[d]; delete S.weights[d]; save(); close(); toast('Removed', () => S.weights[d] = k); },
@@ -325,13 +359,13 @@ const ACT = {
   dropw() { const w = S.draft; S.draft = null; save(); stack = []; draw(); toast(w.edit ? 'Changes cancelled' : 'Workout thrown away', w.edit ? null : () => S.draft = w); },
   cardio: () => open('cardio', { ctype: 'Walk' }), savecardio() { readForm(); const m = val(F.min); if (!need(m > 0, 'Enter the minutes')) return; S.workouts.push({ id: uid(), d: today(), name: F.ctype, plan: null, ex: [{ n: F.ctype, min: m, km: val(F.km), sets: [] }] }); save(); close(); toast('Saved'); },
   exinfo: d => open('exinfo', { n: d.n }), oldw: d => open('oldw', { id: d.id }), delw() { const i = S.workouts.findIndex(w => w.id === F.id), w = S.workouts[i]; S.workouts.splice(i, 1); save(); close(); toast('Removed', () => S.workouts.splice(i, 0, w)); },
-  export: () => Bridge.export(JSON.stringify(S)), import: () => Bridge.import(), update: () => { toast('Checking...'); Bridge.update(); },
+  export: () => Bridge.export(JSON.stringify({ ...S, plates: S.plates.filter(p => p.st === 'ok') })), import: () => Bridge.import(), update: () => { toast('Checking...'); Bridge.update(); },
   empty: () => { const o = S; S = EMPTY(); S.theme = o.theme; S.accent = o.accent; stack = []; F = {}; draw(); }, sample: () => { stack = []; App.load(Bridge.load()); }
 };
 
 /* ---------- from the phone ---------- */
 const App = {
-  load(s) { try { S = { ...EMPTY(), ...(s ? JSON.parse(s) : {}) }; } catch (e) { S = EMPTY(); } Object.assign(EX, S.exs); LIMITS = S.limits; look(); draw(); },
+  load(s) { try { S = { ...EMPTY(), ...(s ? JSON.parse(s) : {}) }; } catch (e) { S = EMPTY(); } Object.assign(EX, S.exs); LIMITS = S.limits; look(); draw(); Bridge.platesKeep(S.plates.map(p => p.id)); if (S.profile) retryPlates(); },
   label(j) { const r = JSON.parse(j); if (r.error) return toast(r.error); const v = readLabel(r.words, r.angle || 0), t = stack[stack.length - 1];
     if (v.k == null && v.p == null && v.c == null) return toast('Couldn\'t read a nutrition table there. Get closer, fill the photo with the table and avoid glare.');
     const f = { n: F.n || F.q || '', brand: F.brand, code: F.code || S.pending, k: v.k, p: v.p, c: v.c, f: v.f, fib: v.fib, note: 'Read from your photo. Check each number against the label before you save.' }; delete S.pending; if (t && t.name === 'food') stack.pop(); open('food', f); },
@@ -340,8 +374,12 @@ const App = {
     const k = g('energy-kcal') ?? (g('energy') == null ? null : Math.round(g('energy') / 4.184)); delete S.pending;
     if (p && k != null) return open('food', { n: p.product_name || '', brand: (p.brands || '').split(',')[0], code, k: Math.round(k), p: g('proteins'), c: g('carbohydrates'), f: g('fat'), fib: g('fiber'), src: 'off', note: 'Found online, where anyone can add products. Compare it with the label once, then it\'s yours.' });
     open('food', { code, n: '', note: r.offline ? 'No connection, so I couldn\'t look it up. Take a photo of the label or type it in, and the barcode will be remembered.' : 'Not in the online list. Take a photo of the label or type it in, and the barcode will be remembered.' }); $('.sheet > div').insertAdjacentHTML('beforeend', '<button class="pill main full" data-a="label">Photo of label</button>'); },
+  plated(id) { const p = { id, d: day || today(), meal: mealNow(), st: 'new', items: [] }; S.plates.push(p); save(); stack = []; draw(); open('plate', { p }); },
+  plateReady() { draw(); toast('Ready. Tap Add food, then Photo of your plate.'); },
+  plateDone(j) { const r = JSON.parse(j), p = S.plates.find(x => x.id === r.id); sending.delete(r.id); if (!p) return; if (r.error === 'gone') { dropPlate(p); save(); if (F.p === p) stack = []; draw(); return toast('That photo is no longer on this phone'); }
+    if (r.error) p.err = r.error; else { p.st = 'ok'; p.items = plateItems(r.items); } save(); const top = stack[stack.length - 1]; if (!top || F.p === p) draw(); if (F.p !== p && !r.error) toast('Your plate estimate is ready on Today'); },
   imported(s) { try { const o = JSON.parse(s); if (o.v !== 1 || !Array.isArray(o.log) || !o.weights) throw 0; const old = S; S = { ...EMPTY(), ...o }; Object.assign(EX, S.exs); LIMITS = S.limits; look(); save(); stack = []; draw(); toast('Copy loaded', () => { S = old; look(); }); } catch (e) { toast('That file isn\'t a copy from this app'); } },
-  toast, back() { if (stack.length && S.profile) { readForm(); close(); return true; } if (tab !== 'today') { tab = 'today'; draw(); return true; } return false; }, resume() { if (S && !stack.length) draw(); }, state: () => S
+  toast, back() { if (stack.length && S.profile) { readForm(); close(); return true; } if (tab !== 'today') { tab = 'today'; draw(); return true; } return false; }, resume() { if (S && S.profile) retryPlates(); if (S && !stack.length) draw(); }, state: () => S
 };
 window.App = App;
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a](b.dataset, e); });
@@ -350,12 +388,13 @@ document.addEventListener('input', e => {
   if (t.id === 'q') { F.q = t.value; $('#res').innerHTML = results(F); }
   else if (t.id === 'exq') { F.exq = t.value; $('#exres').innerHTML = exResults(F); }
   else if (t.id === 'amt') { F.amt = t.value; const g = grams(F) || 0, q = portion(F.food, g), pl = planFor(S, day), l = pl.k - totals(dayLog(S, day)).k - q.k + (F.old ? F.old.k : 0); $('#live').innerHTML = live(q, l, F); }
+  else if (t.dataset.pg) { const i = F.p.items[+t.dataset.pg]; i.g = clamp(val(t.value) || 0, 0, 5000); $('#pk' + t.dataset.pg).textContent = nf(sizeOf(i).k); $('#ptot').innerHTML = plateTotal(F.p); save(); }
   else if (t.dataset.f) { const s = S.draft.ex[+t.dataset.i].sets[+t.dataset.j]; s[t.dataset.f] = val(t.value); save(); if (t.dataset.f === 'kg') $('#plates').textContent = plateTxt(S.draft.ex[+t.dataset.i].n, val(t.value)); }
   else if (t.id === 'exnote') { S.notes[S.draft.ex[S.draft.cur].n] = t.value; save(); }
   else if (t.id === 'wn') { mine()[F.i].n = t.value.trim() || 'Workout'; save(); }
   else if (stack.length && stack[stack.length - 1].name === 'food') { readForm(); $('#chk').innerHTML = check(F); }
 });
-document.addEventListener('focusin', e => { if (e.target.matches('input[data-f],#amt')) e.target.select(); });
+document.addEventListener('focusin', e => { if (e.target.matches('input[data-f],input[data-pg],#amt')) e.target.select(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'amt') ACT.log(); if (e.key === 'Escape' && stack.length && S.profile) close(); });
 addEventListener('resize', () => { document.querySelectorAll('svg.ch').forEach(s => CHART[s.dataset.c](s)); });
 App.load(Bridge.load());
