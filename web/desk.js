@@ -1,6 +1,6 @@
 /* The PC layout: side menu and full-width pages. Same data, actions and dialogs as the phone, its own screens. */
 const DESK = () => !!Bridge.desk || !!Bridge.pc && innerWidth >= 1000;
-const fit = () => document.body.style.setProperty('--z', Math.min(1, innerWidth / (innerWidth < 1280 ? 1120 : 1280)));      // smaller windows shrink the page a little instead of squeezing the tables
+const fit = () => document.body.style.setProperty('--z', innerWidth > 1920 ? Math.min(1.6, innerWidth / 1920) : Math.min(1, innerWidth / (innerWidth < 1280 ? 1120 : 1280)));      // big screens are filled, smaller windows shrink the page a little instead of squeezing the tables
 fit(); addEventListener('resize', fit);
 if (Bridge.desk) {      // the preview shows what the PC page has: no camera, and a few made-up foods
   delete Bridge.label; delete Bridge.scan; delete Bridge.front; const l = Bridge.load;
