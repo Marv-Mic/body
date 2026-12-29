@@ -561,3 +561,49 @@ function coach(S, today) {
   }
   return tips.sort((a, b) => b.p - a.p);
 }
+
+/* ---------- saved meals ---------- */
+const nf = (x, d = 0) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const amount = (f, g) => f.pc && Math.abs(g / f.pc[0] - Math.round(g / f.pc[0] * 2) / 2) < 0.02 ? `${nf(g / f.pc[0], 1)} ${f.pc[1]}${g / f.pc[0] > 1 ? 's' : ''} (${nf(g)} g)` : nf(g) + ' g';
+/* A saved meal as entries to log. Foods still in the list use today's numbers, so a corrected label counts here too. */
+const mealItems = (S, m) => m.items.map(i => { const f = i.fid && findFood(S, i.fid); return f ? { n: f.n, fid: f.id, g: i.g, amt: amount(f, i.g), ...portion(f, i.g) } : { ...i }; });
+const mealItem = l => { const { id, d, meal, ...x } = l; return x; };
+const sameMeal = (a, b) => a.length === b.length && a.every(x => b.some(y => (x.fid || x.n) === (y.fid || y.n) && Math.abs(x.g - y.g) < 1));
+function findMeals(S, q) { const w = plain(q || '').trim(); return S.meals.filter(m => !w || plain(m.n + ' ' + m.items.map(i => i.n).join(' ')).includes(w)).sort((a, b) => (b.t || 0) - (a.t || 0)); }
+
+/* ---------- body measurements, in cm ---------- */
+const SPOTS = [['waist', 'Waist', 'At the belly button, relaxed, after breathing out'], ['chest', 'Chest', 'Around the nipples, arms down'], ['shoulders', 'Shoulders', 'Around the widest part, arms down'], ['arm', 'Upper arm', 'Flexed, at the thickest part'], ['forearm', 'Forearm', 'At the thickest part'], ['neck', 'Neck', 'Just under the Adam\'s apple'], ['hips', 'Hips', 'Around the widest part'], ['thigh', 'Thigh', 'Halfway up, standing relaxed'], ['calf', 'Calf', 'At the thickest part']];
+const sizesOf = (S, k) => Object.keys(S.sizes).filter(d => S.sizes[d][k] != null).sort().map(d => ({ d, x: dayNo(d), v: S.sizes[d][k] }));
+/* The tape and the scales together say more than either alone. Needs four weeks between the two measurements. */
+function sizeNote(S) {
+  const w = sizesOf(S, 'waist'), b = w[w.length - 1], a = [...w].reverse().find(x => b && b.x - x.x >= 28); if (!a) return '';
+  const T = trend(S), at = x => T.filter(t => Math.abs(t.x - x) <= 10).sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0], p = at(a.x), q = at(b.x), dw = r1(b.v - a.v); if (!p || !q) return '';
+  const dk = q.t - p.t, wks = Math.round((b.x - a.x) / 7), up = ['arm', 'chest', 'thigh', 'shoulders'].some(k => { const l = sizesOf(S, k), z = l.find(x => x.d === b.d), y = l.find(x => x.d === a.d); return z && y && z.v - y.v >= 0.5; });
+  if (dw <= -1.5 && Math.abs(dk) < 1) return `Your waist is down ${-dw} cm in ${wks} weeks at about the same weight. That usually means less fat and more muscle, even though the scales don't show it.`;
+  if (dw <= -1.5 && dk < 0) return `Your waist is down ${-dw} cm in ${wks} weeks${up ? ' while your arms, chest or legs grew' : ''}, so the weight you're losing is mostly coming from the right place.`;
+  if (dk >= 1 && Math.abs(dw) < 1) return `You gained ${r1(dk)} kg in ${wks} weeks and your waist stayed about the same. That is how good muscle gain looks.`;
+  if (dk >= 1 && dw / dk > 1.2) return `Your waist grew ${dw} cm with ${r1(dk)} kg gained in ${wks} weeks, so a good part of it is fat. A smaller surplus builds muscle nearly as fast.`;
+  return '';
+}
+
+/* ---------- strength over time ---------- */
+/* The estimated max of a session is its best set. Sets of up to 10 reps are used when there are any, because the formula gets loose above that. */
+function bestSet(sets) { const l = sets.filter(s => s.kg && s.r), low = l.filter(s => s.r <= 10); return (low.length ? low : l).reduce((a, b) => !a || oneMax(b) > oneMax(a) ? b : a, null); }
+const oneMax = s => s.r === 1 ? s.kg : oneRep(s);      // one rep is the max itself, no formula needed
+/* Every session's estimate, a slower line through them, and the moments a new best was set. */
+function liftHistory(S, name) {
+  let t = null, last = 0, best = 0;
+  return past(S, name).map(e => ({ d: e.d, x: dayNo(e.d), s: bestSet(e.sets) })).filter(p => p.s).map(p => {
+    const v = oneMax(p.s); t = t == null ? v : t + (1 - Math.exp(-Math.max(2, p.x - last) / 14)) * (v - t); last = p.x;
+    const pb = v > best + 0.05; if (pb) best = v; return { ...p, v, t, pb };
+  });
+}
+function liftStats(S, name, today) {
+  const l = liftHistory(S, name); if (!l.length) return null;
+  const z = l[l.length - 1], near = l.filter(p => p.x > z.x - 28), now = Math.max(...near.map(p => p.v)), best = l.reduce((a, b) => b.v > a.v ? b : a), top = l.reduce((a, b) => b.s.kg > a.s.kg || b.s.kg === a.s.kg && b.s.r > a.s.r ? b : a);
+  const from = [...l].reverse().find(p => p.x <= dayNo(today) - 90) || l[0];
+  return { l, now, best, top, from, up: z.x - from.x >= 14 ? Math.round((z.t / from.t - 1) * 1000) / 10 : null, old: dayNo(today) - z.x > 28 };
+}
+/* The lifts with weight on them, the big ones (several muscles) first, then the most trained. */
+const liftNames = S => { const n = {}; for (const w of S.workouts) for (const e of w.ex) if (e.sets && e.sets.some(s => s.kg && s.r)) n[e.n] = (n[e.n] || 0) + 1; return Object.keys(n).sort((a, b) => ((EX[b] || S0).h.length > 0) - ((EX[a] || S0).h.length > 0) || n[b] - n[a]); };
+const repMax = (max, r) => r === 1 ? max : max / (1 + r / 30);
