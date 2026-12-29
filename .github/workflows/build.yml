@@ -3,7 +3,7 @@ name: Build body app
 on:
   push:
     branches: [main]
-    paths: ["android/**", "web/**", "tools/**", "cloud.json", ".github/workflows/build.yml"]
+    paths: ["android/**", "web/**", "tools/**", "pages/**", "cloud.json", ".github/workflows/build.yml"]
   workflow_dispatch:
 
 permissions:
@@ -89,7 +89,7 @@ jobs:
       - id: on
         run: |
           if [ "$(tr -d '[:space:]' < cloud.json)" = "null" ]; then exit 0; fi
-          python3 tools/build.py pc site/index.html && echo "yes=1" >> "$GITHUB_OUTPUT"
+          python3 tools/build.py pc site/index.html && cp -r pages/. site/ && echo "yes=1" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         if: steps.on.outputs.yes
         with:
