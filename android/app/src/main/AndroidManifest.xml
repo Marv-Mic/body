@@ -4,6 +4,10 @@
     <!-- Internet is only used by the app to look up a new barcode, for a plate photo you send yourself, and when you tap "Check for update". -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Reads labels and packs live, on the phone. Android asks him the first time; no picture is kept or sent. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- A short buzz when the rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 

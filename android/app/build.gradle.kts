@@ -58,6 +58,10 @@ dependencies {
     implementation("androidx.core:core:1.13.1")
     // Reads the label photo on the phone itself, no upload.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // The camera inside the app, which takes the label and pack photos by itself.
+    implementation("androidx.camera:camera-camera2:1.4.2")
+    implementation("androidx.camera:camera-lifecycle:1.4.2")
+    implementation("androidx.camera:camera-view:1.4.2")
     // Google's own barcode screen; needs no camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Google's own sign-in window, for the PC version.

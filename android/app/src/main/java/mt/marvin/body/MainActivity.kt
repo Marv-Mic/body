@@ -40,6 +40,9 @@ import java.util.concurrent.Executors
 /** Shows the app's own page and does what a page can't: camera, barcode, files, updates. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var page: FrameLayout
+    private var camera: Camera? = null
+    private var wanted: String? = null      // what to scan once he has allowed the camera
     private lateinit var store: Store
     private val work = Executors.newSingleThreadExecutor()
     private val asking = Executors.newSingleThreadExecutor()      // a slow answer never holds up the rest
@@ -76,15 +79,14 @@ class MainActivity : Activity() {
             }
         }
         web.addJavascriptInterface(Phone(), "Phone")
+        page = FrameLayout(this).apply { addView(web, FrameLayout.LayoutParams(-1, -1)) }
         // From Android 15 on, the page would otherwise run under the status bar, the buttons and the keyboard.
-        val frame = FrameLayout(this)
-        frame.addView(web)
-        if (applicationInfo.targetSdkVersion >= 35) frame.setOnApplyWindowInsetsListener { v, i ->
+        if (applicationInfo.targetSdkVersion >= 35) page.setOnApplyWindowInsetsListener { v, i ->
             val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
             v.setPadding(b.left, b.top, b.right, b.bottom)
             WindowInsets.CONSUMED
         }
-        setContentView(frame)
+        setContentView(page)
         web.loadUrl(PAGE)
         if (state == null) go(intent)
     }
@@ -94,12 +96,14 @@ class MainActivity : Activity() {
     /** A tap on a widget. Only the names of the widgets are let through. */
     private fun go(i: Intent) { i.getStringExtra("go")?.let { if (it in Widgets.KINDS) js("go", it) } }
 
-    override fun onResume() { super.onResume(); if (ready) js("resume") }
+    override fun onResume() { super.onResume(); camera?.live(true); if (ready) js("resume") }
+    override fun onPause() { camera?.live(false); super.onPause() }
 
-    override fun onDestroy() { web.destroy(); work.shutdown(); asking.shutdown(); syncing.shutdown(); super.onDestroy() }
+    override fun onDestroy() { camera?.close(); web.destroy(); work.shutdown(); asking.shutdown(); syncing.shutdown(); super.onDestroy() }
 
     @Deprecated("Still the simplest way to share the back button with the page")
     override fun onBackPressed() {
+        if (camera != null) return camOff()
         web.evaluateJavascript("App.back()") { if (it != "true") finish() }
     }
 
@@ -153,8 +157,16 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun lookup(code: String) { work.execute { js("product", Lookup.find(code)) } }
 
-        @JavascriptInterface fun label() = runOnUiThread { shoot(LABEL) }
-        @JavascriptInterface fun front() = runOnUiThread { hint("Now the front of the pack, with the name"); shoot(FRONT) }
+        /** Opens the keyboard for the box he is in, so he can use its own mic. */
+        @JavascriptInterface fun keys() = runOnUiThread {
+            web.requestFocus()
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)?.showSoftInput(web, 0)
+        }
+
+        @JavascriptInterface fun label() = runOnUiThread { look("label") }
+        @JavascriptInterface fun front() = runOnUiThread { look("front") }
+        @JavascriptInterface fun camOff() = runOnUiThread { this@MainActivity.camOff() }
+        @JavascriptInterface fun camSay(t: String) = runOnUiThread { camera?.again(t) }
 
         /* PC version: off until he signs in with Google. */
         @JavascriptInterface fun cloudReady(): Boolean = cloud.ready
@@ -170,7 +182,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun plateOn(): Boolean = vault.has
         @JavascriptInterface fun plateKey() = runOnUiThread { askKey() }
         @JavascriptInterface fun plateOff() = vault.set(null)
-        @JavascriptInterface fun plate() = runOnUiThread { shoot(PLATE) }
+        @JavascriptInterface fun plate() = runOnUiThread { look("plate") }
         @JavascriptInterface fun plateImage(id: String): String = try { "data:image/jpeg;base64," + base64(id) } catch (e: java.io.IOException) { "" }
         @JavascriptInterface fun plateDrop(id: String) { plateFile(id).delete() }
         /** Clears photos the page no longer knows about. Fresh ones are left alone, they may still be on their way to the page. */
@@ -195,6 +207,32 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun update() = runOnUiThread { Updater.run(this@MainActivity, work) { js("updating", it) } }
+    }
+
+    /** The camera inside the app, which takes the picture by itself. Asks once for permission to use the camera. */
+    private fun look(step: String) {
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            wanted = step; return requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 9)
+        }
+        if (step == "plate") return shoot(PLATE)
+        val c = camera ?: Camera(this, photo,
+            ask = { s, seen, answer -> web.evaluateJavascript("App.look(${JSONObject.quote(s)}, $seen)") { r -> answer(try { JSONObject(r) } catch (e: org.json.JSONException) { JSONObject() }) } },
+            took = { s -> js("took", s) },
+            shot = { s -> readPhoto(s) },
+            failed = { s -> camera = null; shoot(if (s == "front") FRONT else LABEL) },
+            closed = { camera = null; web.requestFocus() }
+        ).also { camera = it; page.addView(it, FrameLayout.LayoutParams(-1, -1)) }
+        c.show(step)
+    }
+
+    private fun camOff() { camera?.close(); camera = null; web.requestFocus() }
+
+    override fun onRequestPermissionsResult(code: Int, names: Array<out String>, r: IntArray) {
+        super.onRequestPermissionsResult(code, names, r)
+        val s = wanted; wanted = null
+        if (code != 9 || s == null) return
+        if (r.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) look(s)
+        else say("I need the camera for this. You can allow it in the phone's settings, under Apps, Fitness, Permissions.")
     }
 
     private fun shoot(code: Int) {
@@ -266,26 +304,11 @@ class MainActivity : Activity() {
     private fun readPhoto(what: String) {
         val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val done = { reader.close(); photo.delete() }
-        val image = try { InputImage.fromFilePath(this, Uri.fromFile(photo)) } catch (e: java.io.IOException) { done(); return say("Couldn't open the photo") }
-        say(if (what == "label") "Reading the label..." else "Reading the pack...")
+        val image = try { InputImage.fromFilePath(this, Uri.fromFile(photo)) } catch (e: java.io.IOException) { done(); val t = "Couldn't open the photo"; return camera?.again(t) ?: say(t) }
+        if (camera == null) say(if (what == "label") "Reading the label..." else "Reading the pack...")
         reader.process(image).addOnSuccessListener { text ->
-            val words = JSONArray()
-            val lines = JSONArray()
-            val angles = ArrayList<Float>()
-            for (block in text.textBlocks) for (line in block.lines) {
-                angles.add(line.angle)
-                line.cornerPoints?.let { lines.put(box(line.text, it)) }
-                for (w in line.elements) w.cornerPoints?.let { words.put(box(w.text, it)) }
-            }
-            js(what, JSONObject().put("words", words).put("lines", lines).put("angle", if (angles.isEmpty()) 0 else angles.sorted()[angles.size / 2].toDouble()).toString())
-        }.addOnFailureListener { say("Couldn't read the photo. Try again.") }.addOnCompleteListener { done() }
-    }
-
-    /** Size along the text's own direction, so a tilted photo still lines up. */
-    private fun box(t: String, c: Array<android.graphics.Point>): JSONObject {
-        val wide = Math.hypot((c[1].x - c[0].x).toDouble(), (c[1].y - c[0].y).toDouble())
-        val high = Math.hypot((c[3].x - c[0].x).toDouble(), (c[3].y - c[0].y).toDouble())
-        return JSONObject().put("t", t).put("x", c.sumOf { it.x } / 4.0 - wide / 2).put("y", c.sumOf { it.y } / 4.0 - high / 2).put("w", wide).put("h", high)
+            js(what, Camera.words(text).toString())
+        }.addOnFailureListener { val t = "Couldn't read the photo. Try again."; camera?.again(t) ?: say(t) }.addOnCompleteListener { done() }
     }
 
     companion object {

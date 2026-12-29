@@ -193,7 +193,7 @@ function readLabel(words, angle = 0) {
   if (no) { const t = all.slice(Math.max(0, no.index - 160), no.index + 200); for (const x of ['f', 'sat', 'sug', 'p', 'salt', 'c', 'fib']) if (best[x] == null && LABEL[x].test(t)) best[x] = 0; }
   const miss = ['p', 'c', 'f'].filter(x => best[x] == null);
   if (best.k > 20 && miss.length && miss.length < 3 && Math.abs(calsOf({ ...best, p: best.p || 0, c: best.c || 0, f: best.f || 0 }) - best.k) <= Math.max(3, best.k * 0.03)) { miss.forEach(x => best[x] = 0); best.zero = miss; }
-  return comma(best);
+  return comma(addPiece(best, rows));
 }
 /* A comma the reader missed (49 for 4,9) is put back when exactly one way of doing that matches the calories. */
 function comma(v) {
@@ -421,7 +421,8 @@ function routine(T) {
   fillGaps({ workouts: [], train: T, home, place: home ? 'home' : 'gym' }, R, 70);
   return PLANS[key] = R;
 }
-const nextWorkout = S => { const R = routine(S.train), done = S.workouts.filter(w => w.plan != null); return done.length ? (done[done.length - 1].plan + 1) % R.length : 0; };
+const nextWorkout = S => { const R = routine(S.train), at = S.workouts.findIndex(w => w.id && w.id === S.train.after), done = S.workouts.slice(at + 1).filter(w => w.plan != null);      // a new plan starts at its first workout
+  return done.length ? (done[done.length - 1].plan + 1) % R.length : 0; };
 const past = (S, name) => S.workouts.filter(w => w.ex.some(e => e.n === name && e.sets && e.sets.length)).sort((a, b) => a.d < b.d ? -1 : 1).map(w => ({ d: w.d, ...w.ex.find(e => e.n === name) }));
 const oneRep = s => s.kg * (1 + Math.min(s.r, 12) / 30);          // Epley, not trusted above 12 reps
 const strength = (e, name) => (EX[name] || S0).step === 0 && !e.sets.some(s => s.kg) ? Math.max(...e.sets.map(s => s.r)) : Math.max(...e.sets.map(oneRep));
@@ -576,8 +577,8 @@ function coach(S, today) {
   } else if (goal === 'lose' && pct < -1.05) add(95, 'You are losing weight too fast', `About ${Math.abs(r1(b.perWeek))} kg a week, which is ${Math.abs(r1(pct))}% of your weight. Above about 1% a week you risk losing muscle too. Eat up to your full target; the plan also moves up by itself.`);
   else if (goal === 'build' && pct > 0.55) add(80, 'You are gaining faster than muscle can grow', `About ${r1(b.perWeek)} kg a week. Faster gain mostly adds fat, so the plan will ease your calories down.`, 'surplus');
 
-  const est = wk.flatMap(d => d.l).filter(l => l.est), share = sum(est, l => l.k) / (sum(wk, d => d.k) || 1);
-  if (wk.length >= 4 && share > 0.4) add(55, 'A lot of this week is guessed from photos', `About ${Math.round(share * 100)}% of your calories. Photo guesses are often too low on big plates, so weigh your biggest or fattiest foods when you can. It makes everything I tell you more accurate.`);
+  const est = wk.flatMap(d => d.l).filter(l => l.est || l.parts), share = sum(est, l => l.k) / (sum(wk, d => d.k) || 1);
+  if (wk.length >= 4 && share > 0.4) add(55, 'A lot of this week is guessed', `About ${Math.round(share * 100)}% of your calories. Guesses are often too low on big plates, so weigh your biggest or fattiest foods when you can. It makes everything I tell you more accurate.`);
   if (wk.length >= 4) {
     const p = avg(wk, d => d.p), k = avg(wk, d => d.k);
     if (p < plan.p * 0.85) add(goal === 'lose' ? 85 : 75, 'Protein is running low', `You averaged ${Math.round(p)} g a day this week and the target is ${plan.p} g. ${goal === 'lose' ? 'While losing weight, protein is what protects your muscle.' : 'Your muscles need it to grow back stronger.'} Adding about ${r5(plan.p - p)} g a day fixes it.`, goal === 'lose' ? 'deficit' : 'morton');

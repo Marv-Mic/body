@@ -79,3 +79,14 @@ svg.ch{display:block;width:100%;height:210px;touch-action:pan-y}svg.ch text{fill
 .mplus{background:var(--acc);color:var(--on);border-radius:50%}.meal>.row{gap:10px}.meal .star{margin:0 -6px}
 #toast{width:max-content;max-width:calc(100vw - 32px)}#toast button{flex:none}
 .aplus{color:var(--acc);background:var(--soft);border-radius:50%;margin-left:12px;flex:none}.mrow .li.g{flex:1;min-width:0}.card>.mrow:first-child,.card>.mrow:first-child .li{border-top:0}
+.air .card{padding:24px 22px;margin-bottom:18px}.gym h2{font-size:30px;line-height:1.15;margin:4px 0 2px;text-align:left}.gym>small{font-size:15px}.gym .big1{margin-top:24px}.big1{min-height:62px;font-size:18px}
+.firsts{list-style:none;margin:22px 0 0;padding:0;font-size:17px;line-height:2}.air .rows{padding-block:8px}.rows .li{min-height:72px}.rows .li>.g>small{margin-top:2px}
+.dots{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 4px}.dots button{width:44px;height:44px;border-radius:50%;background:var(--soft);font-weight:700;color:var(--mute)}.dots .ok{color:var(--acc)}.dots .on{box-shadow:0 0 0 2px var(--acc);color:var(--ink)}
+.gym p small{display:block;margin-top:4px}.gym .stp{grid-template-columns:64px 1fr 64px}.gym .stp input{font-size:32px;min-height:68px}.gym .stp .ic{height:68px;width:64px}.gym #plates:empty{display:none}.more{padding:4px 0 16px}.more .two{gap:10px}
+.gym>small{display:block}.gym>button>h2{text-align:left}.dots button{display:grid;place-items:center;padding:0}.more>p{margin:0 0 14px}
+.wfood{position:relative;width:56px;height:56px}.wfood>svg{width:28px;height:28px;stroke-width:2}.wfood i{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#fff;display:grid;place-items:center}.wfood i svg{width:14px;height:14px;stroke:#14171c;stroke-width:4}
+.gym>p+label{margin-top:22px}
+.sayit{position:relative}.sayit textarea{display:block;width:100%;min-height:104px;resize:none;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;line-height:1.4;padding:14px 66px 14px 16px;box-sizing:border-box}
+.micb{position:absolute;right:8px;bottom:8px;width:48px;height:48px;border-radius:50%;background:var(--soft);color:var(--acc)}
+.part{padding:14px 0 6px;border-top:1px solid var(--line)}h3+.part{border:0;padding-top:4px}.part .g small{display:block;font-weight:400}.part .seg{margin-top:8px}.part .g{text-align:left}
+.sayit{margin-top:8px}
