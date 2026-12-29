@@ -100,6 +100,7 @@ class MainActivity : Activity() {
         if (ready) web.evaluateJavascript(call, null) else waiting.add(call)
     }
     private fun say(text: String) = js("toast", text)
+    private fun hint(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show()      // stays visible over the camera
 
     inner class Phone {
         @JavascriptInterface fun load(): String = store.load()
@@ -132,7 +133,9 @@ class MainActivity : Activity() {
             if (url.startsWith("https://")) try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: ActivityNotFoundException) { say("No browser found") }
         }
 
-        @JavascriptInterface fun scan() = runOnUiThread {
+        /** last: the third step of a new food by photo, so say what the camera is for this time. */
+        @JavascriptInterface fun scan(last: Boolean) = runOnUiThread {
+            if (last) hint("Last one: the barcode")
             val o = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E).enableAutoZoom().build()
             GmsBarcodeScanning.getClient(this@MainActivity, o).startScan()
                 .addOnSuccessListener { b -> b.rawValue?.let { js("scanned", it) } }
@@ -142,6 +145,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun lookup(code: String) { work.execute { js("product", Lookup.find(code)) } }
 
         @JavascriptInterface fun label() = runOnUiThread { shoot(LABEL) }
+        @JavascriptInterface fun front() = runOnUiThread { hint("Now the front of the pack, with the name"); shoot(FRONT) }
 
         /* PC version: off until he signs in with Google. */
         @JavascriptInterface fun cloudReady(): Boolean = cloud.ready
@@ -243,9 +247,10 @@ class MainActivity : Activity() {
 
     @Deprecated("Pairs with startActivityForResult")
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
-        if (result != RESULT_OK) { if (code == LABEL || code == PLATE) photo.delete(); return }
+        if (result != RESULT_OK) { if (code == LABEL || code == FRONT || code == PLATE) photo.delete(); return }
         when (code) {
-            LABEL -> readLabel()
+            LABEL -> readPhoto("label")
+            FRONT -> readPhoto("front")
             PLATE -> keepPlate()
             EXPORT -> data?.data?.let { uri -> val t = copy ?: store.load(); work.execute {
                 say(try { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(t.toByteArray()) }; "Copy saved" } catch (e: Exception) { "Couldn't save the copy" })
@@ -257,28 +262,29 @@ class MainActivity : Activity() {
     }
 
     /** Reads the photo on the phone and deletes it straight after. The page works out which number is which. */
-    private fun readLabel() {
+    private fun readPhoto(what: String) {
         val reader = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         val done = { reader.close(); photo.delete() }
         val image = try { InputImage.fromFilePath(this, Uri.fromFile(photo)) } catch (e: java.io.IOException) { done(); return say("Couldn't open the photo") }
-        say("Reading the label...")
+        say(if (what == "label") "Reading the label..." else "Reading the pack...")
         reader.process(image).addOnSuccessListener { text ->
             val words = JSONArray()
+            val lines = JSONArray()
             val angles = ArrayList<Float>()
             for (block in text.textBlocks) for (line in block.lines) {
                 angles.add(line.angle)
-                for (w in line.elements) {
-                    val c = w.cornerPoints ?: continue
-                    // Size along the text's own direction, so a tilted photo still lines up.
-                    val wide = Math.hypot((c[1].x - c[0].x).toDouble(), (c[1].y - c[0].y).toDouble())
-                    val high = Math.hypot((c[3].x - c[0].x).toDouble(), (c[3].y - c[0].y).toDouble())
-                    val mx = c.sumOf { it.x } / 4.0
-                    val my = c.sumOf { it.y } / 4.0
-                    words.put(JSONObject().put("t", w.text).put("x", mx - wide / 2).put("y", my - high / 2).put("w", wide).put("h", high))
-                }
+                line.cornerPoints?.let { lines.put(box(line.text, it)) }
+                for (w in line.elements) w.cornerPoints?.let { words.put(box(w.text, it)) }
             }
-            js("label", JSONObject().put("words", words).put("angle", if (angles.isEmpty()) 0 else angles.sorted()[angles.size / 2].toDouble()).toString())
+            js(what, JSONObject().put("words", words).put("lines", lines).put("angle", if (angles.isEmpty()) 0 else angles.sorted()[angles.size / 2].toDouble()).toString())
         }.addOnFailureListener { say("Couldn't read the photo. Try again.") }.addOnCompleteListener { done() }
+    }
+
+    /** Size along the text's own direction, so a tilted photo still lines up. */
+    private fun box(t: String, c: Array<android.graphics.Point>): JSONObject {
+        val wide = Math.hypot((c[1].x - c[0].x).toDouble(), (c[1].y - c[0].y).toDouble())
+        val high = Math.hypot((c[3].x - c[0].x).toDouble(), (c[3].y - c[0].y).toDouble())
+        return JSONObject().put("t", t).put("x", c.sumOf { it.x } / 4.0 - wide / 2).put("y", c.sumOf { it.y } / 4.0 - high / 2).put("w", wide).put("h", high)
     }
 
     companion object {
@@ -287,5 +293,6 @@ class MainActivity : Activity() {
         private const val EXPORT = 2
         private const val IMPORT = 3
         private const val PLATE = 4
+        private const val FRONT = 5
     }
 }
