@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),A=require('assert');
 const web=__dirname+'/../web/';
-vm.runInThisContext(fs.readFileSync(web+'foods.js','utf8')+fs.readFileSync(web+'nutrients.js','utf8')+fs.readFileSync(web+'core.js','utf8'));
+vm.runInThisContext(fs.readFileSync(web+'foods.js','utf8')+fs.readFileSync(web+'nutrients.js','utf8')+fs.readFileSync(web+'core.js','utf8')+fs.readFileSync(web+'guide.js','utf8'));
 let n=0;const test=(name,f)=>{f();n++;console.log('ok',name)};
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,gauss=()=>Math.sqrt(-2*Math.log(rnd()))*Math.cos(6.2832*rnd());
 const blank=()=>({profile:{sex:'m',born:1995,height:178,startKg:85,goal:'lose',pace:'normal',activity:'some'},foods:[],used:{},log:[],weights:{},days:{},plans:[],workouts:[],train:{days:3,kit:'gym',level:'some'}});
