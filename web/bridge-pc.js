@@ -4,7 +4,7 @@ const Bridge = (() => {
   const base = `projects/${CLOUD.projectId}/databases/(default)/documents`; let user = null, known = false;
   FB.onAuthStateChanged(auth, u => { const was = user; user = u; known = true; if (was && !u) return location.reload(); App.signed(u ? '{"ok":true}' : '{}'); });
   return { pc: true, load: () => '', save() {}, build: () => 'PC', plateOn: () => false, plateDrop() {}, platesKeep() {}, link: u => window.open(u, '_blank', 'noopener'),
-    export: t => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = `body-${localDay()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); },
+    export: t => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = `fitness-${localDay()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); },
     cloudReady: () => true, known: () => known, syncOn: () => !!user, account: () => ({ email: user.email, path: `${base}/users/${user.uid}` }), syncLoad: () => '', syncSave() {},
     signIn: () => FB.signInWithPopup(auth, new FB.GoogleAuthProvider()).catch(e => { if (!/popup-closed|cancelled/.test(e.code)) App.signed('{"error":"google"}'); }), signOut: () => FB.signOut(auth),
     async cloud(op, body) {

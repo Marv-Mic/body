@@ -70,7 +70,7 @@ jobs:
           echo "${{ github.run_number }}" > version.txt
           gh release delete latest -y --cleanup-tag || true
           gh release create latest body.apk version.txt \
-            --title "Body app (build ${{ github.run_number }})" \
+            --title "Fitness app (build ${{ github.run_number }})" \
             --notes "Download body.apk on your phone and open it to install. After that, update from inside the app."
 
   # The PC page: the same screens, no data in it. Only once cloud.json names a Firebase project.

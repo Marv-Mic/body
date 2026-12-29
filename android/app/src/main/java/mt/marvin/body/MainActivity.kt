@@ -175,7 +175,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun exportCopy(text: String) = runOnUiThread {
             copy = text
             ask(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
-                .putExtra(Intent.EXTRA_TITLE, "body-${java.time.LocalDate.now()}.json"), EXPORT)
+                .putExtra(Intent.EXTRA_TITLE, "fitness-${java.time.LocalDate.now()}.json"), EXPORT)
         }
         @JavascriptInterface fun importCopy() = runOnUiThread {
             ask(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), IMPORT)
