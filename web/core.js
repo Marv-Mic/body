@@ -421,7 +421,8 @@ function routine(T) {
   fillGaps({ workouts: [], train: T, home, place: home ? 'home' : 'gym' }, R, 70);
   return PLANS[key] = R;
 }
-const nextWorkout = S => { const R = routine(S.train), done = S.workouts.filter(w => w.plan != null); return done.length ? (done[done.length - 1].plan + 1) % R.length : 0; };
+const nextWorkout = S => { const R = routine(S.train), at = S.workouts.findIndex(w => w.id && w.id === S.train.after), done = S.workouts.slice(at + 1).filter(w => w.plan != null);      // a new plan starts at its first workout
+  return done.length ? (done[done.length - 1].plan + 1) % R.length : 0; };
 const past = (S, name) => S.workouts.filter(w => w.ex.some(e => e.n === name && e.sets && e.sets.length)).sort((a, b) => a.d < b.d ? -1 : 1).map(w => ({ d: w.d, ...w.ex.find(e => e.n === name) }));
 const oneRep = s => s.kg * (1 + Math.min(s.r, 12) / 30);          // Epley, not trusted above 12 reps
 const strength = (e, name) => (EX[name] || S0).step === 0 && !e.sets.some(s => s.kg) ? Math.max(...e.sets.map(s => s.r)) : Math.max(...e.sets.map(oneRep));
