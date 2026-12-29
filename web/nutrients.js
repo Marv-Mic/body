@@ -34,7 +34,7 @@ function readMore(rows, gap) {
   const out = {}, S = []; let s = { col: null, X: [], rows: [] }; S.push(s);
   const UNIT = '(mg|mcg|[µμupyh]g|g)(?![a-z])', real = u => u === 'g' || u === 'mg' ? u : 'µg';
   for (const r of rows) {
-    const t = r.p.replace(/(\d)\s*[,.]\s*(\d)/g, (m, a, b) => (a + '.' + b).padEnd(m.length)), m = /100\s*(g|ml)\b/.exec(r.p);
+    const t = r.p.replace(/(\d)\s*[,.]\s*(\d)/g, (m, a, b) => (a + '.' + b).padEnd(m.length)), m = /100\s*(g|ml|9|q)\b/.exec(r.p);
     if (m) S.push(s = { col: r.at[m.index + 1], X: [], rows: [] });
     const am = [...t.matchAll(new RegExp('(?<![a-z\\d.])(\\d+(?:\\.\\d+)?)\\s*' + UNIT, 'g'))].map(q => ({ i: q.index, v: +q[1], u: real(q[2]), x: r.at[q.index] })), pc = [...t.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map(q => ({ i: q.index, v: +q[1], x: r.at[q.index] }));
     const at = NUT.filter(d => d.re).map(d => ({ d, m: d.re.exec(t) })).filter(q => q.m).map(q => ({ d: q.d, i: q.m.index, e: q.m.index + q.m[0].length })).sort((a, b) => a.i - b.i)
