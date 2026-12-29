@@ -29,26 +29,42 @@ object Updater {
         try { con.inputStream.bufferedReader().use { it.readText().trim().toLong() } } finally { con.disconnect() }
     } catch (e: Exception) { null }
 
-    /** Run in the background. Downloads the APK and hands it to Android's installer. */
-    fun install(c: Context) {
+    /** Run in the background. Downloads the APK, telling how far it is (0 to 100), and hands it to Android's installer. */
+    fun install(c: Context, step: (Int) -> Unit) {
         val installer = c.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(c.packageName)
         params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
         val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
+        try { installer.openSession(id).use { session ->
             val con = open(BASE + "body.apk")
             try {
+                val size = con.contentLengthLong
                 con.inputStream.use { input ->
                     session.openWrite("app.apk", 0, -1).use { out ->
-                        input.copyTo(out)
+                        val buf = ByteArray(64 * 1024)
+                        var got = 0L
+                        var last = -1
+                        while (true) {
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            got += n
+                            val now = if (size > 0) (got * 100 / size).toInt() else 0
+                            if (now != last) { last = now; step(now) }
+                        }
+                        if (size > 0 && got != size) throw java.io.IOException("cut off")
                         session.fsync(out)
                     }
                 }
             } finally { con.disconnect() }
             val pi = PendingIntent.getBroadcast(c, 20, Intent(c, UpdateReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
+            step(100)
             session.commit(pi.intentSender)
+        } } catch (e: Exception) {
+            try { installer.abandonSession(id) } catch (_: Exception) {}
+            throw e
         }
     }
 }

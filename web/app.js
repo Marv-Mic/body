@@ -52,6 +52,10 @@ async function syncNow() {
 const syncText = () => going ? 'Syncing...' : M.err ? SERR[M.err] : dirty() ? 'Not sent yet' : M.last ? `In step, ${new Date(M.last).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}` : 'Not synced yet';
 function syncSay() { document.querySelectorAll('.sy').forEach(e => { e.textContent = syncText(); }); }
 function look() { document.documentElement.className = (S.theme === 'dark' ? 'dark ' : '') + (S.accent === 'green' ? 'green' : ''); if (Bridge.pc) Bridge.looks({ theme: S.theme, accent: S.accent }); Bridge.theme && Bridge.theme(S.theme === 'dark'); }
+/* Update: null, 'check', a percentage, or 'install' once it's all downloaded. */
+let upd = null;
+const updView = () => upd == null ? '<button class="pill full" data-a="update">Check for update</button>' : `<div class="mb" style="margin-top:14px"><b>${upd === 'check' ? 'Checking for an update' : upd === 'install' ? 'Downloaded, starting the install' : 'Downloading the update'}</b><span class="n">${typeof upd === 'number' ? upd + '%' : ''}</span></div><div class="bar load ${typeof upd === 'number' && upd ? '' : 'wait'}" role="progressbar" aria-label="Update" ${typeof upd === 'number' ? `aria-valuenow="${upd}"` : ''}><i style="width:${typeof upd === 'number' && upd ? upd : 35}%"></i></div>${typeof upd === 'number' ? '<p class="m">Keep the app open. Android then asks you to install it.</p>' : ''}`;
+function updSet(v) { upd = v; const e = $('#upd'); if (e) e.innerHTML = updView(); }
 let toastT; function toast(t, undo) { $('#toast')?.remove(); const d = document.createElement('div'); d.id = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; if (undo) { const b = document.createElement('button'); b.textContent = 'Undo'; b.onclick = () => { undo(); d.remove(); save(); draw(); }; d.append(b); } document.body.append(d); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), undo ? 6000 : 3500); }
 const open = (name, data = {}) => { stack.push({ name, data }); F = data; drawSheet(); };
 const close = (n = 1) => { stack.splice(-n); F = stack.length ? stack[stack.length - 1].data : {}; draw(); };
@@ -63,6 +67,7 @@ function draw() {
   if (!S.profile && !Bridge.pc) { $('#nav').hidden = true; if (!stack.length) stack = [{ name: 'setup', data: F = { goal: 'lose', pace: 'normal', sex: null, activity: 'some' } }]; app.innerHTML = ''; return drawSheet(); }
   if (seenDay !== today()) { if (!day || day === seenDay) day = today(); seenDay = today(); }
   if (review(S, today())) save();
+  if (DESK()) { if (!stack.length) F = {}; drawDesk(); return drawSheet(); } document.body.classList.remove('desk'); if (tab === 'foods') tab = 'today';
   $('#nav').hidden = false;
   $('#nav').innerHTML = '<div>' + [['today', 'Today'], ['weight', 'Weight'], ['train', 'Training'], ['coach', 'Coach']].filter(([i]) => S.profile ? S.train || !Bridge.pc || i !== 'train' : i === 'today' || i === 'train' && S.train).map(([i, t]) => `<button data-a="tab" data-v="${i}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''} aria-label="${t}">${ic(i)}${i === tab ? t : ''}</button>`).join('') + '</div>';
   app.innerHTML = VIEW[tab](); after(app); drawSheet();
@@ -73,9 +78,9 @@ function drawSheet() {
   if (!top) { el && el.remove(); return; }
   const same = el && el.dataset.n === top.name, y = same ? el.scrollTop : 0;
   if (!el) { el = document.createElement('div'); el.className = 'sheet'; el.setAttribute('role', 'dialog'); document.body.append(el); }
-  el.dataset.n = top.name; el.innerHTML = '<div>' + SHEET[top.name](top.data) + '</div>'; el.scrollTop = y; after(el); el.querySelector('#exchips .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const box = same && el.firstChild ? el.firstChild.scrollTop : 0; el.dataset.n = top.name; el.innerHTML = '<div>' + SHEET[top.name](top.data) + '</div>'; el.scrollTop = y; el.firstChild.scrollTop = box; after(el); el.querySelector('#exchips .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
-const head = (t, x = '') => `<div class="row">${icb('back', 'l', 'Back')}<h2 class="g">${t}</h2>${x}</div>`;
+const head = (t, x = '') => `<div class="row">${DESK() && stack.length < 2 ? icb('back', 'x', 'Close') : icb('back', 'l', 'Back')}<h2 class="g">${t}</h2>${x}</div>`;
 function after(el) { el.querySelectorAll('svg.ch').forEach(s => CHART[s.dataset.c](s)); if (el.querySelector('#rest')) tickRest(); }
 
 const macroTile = (n, k, v, t) => `<div><small>${n}</small><b class="n">${Math.round(v)}</b><small class="n">of ${t} g</small><div class="bar"><i style="background:var(--${k});width:${Math.min(100, v / t * 100 || 0)}%"></i></div></div>`;
@@ -180,7 +185,7 @@ const SHEET = {
     <section class="card"><h3>Your data</h3><p class="m">${Bridge.syncOn() ? 'Kept on this phone, with a second copy in your own Firebase.' : 'Kept only on this phone.'} Save a copy now and then, so a lost phone doesn't mean lost months.</p><div class="two" style="margin-top:12px"><button class="pill" data-a="export">Save a copy</button><button class="pill" data-a="import">Load a copy</button></div></section>
     <section class="card"><button class="row" style="width:100%" data-a="widgets"><span class="g"><h3>Widgets</h3><small>For your home screen</small></span><span class="ic" style="width:24px">${ic('r')}</span></button></section>
     <section class="card"><button class="row" style="width:100%" data-a="plateinfo"><span class="g"><h3>Photo of a plate</h3><small>${Bridge.preview ? 'Off until you put in a key' : Bridge.plateOn() ? 'On' : 'Off'}</small></span><span class="ic" style="width:24px">${ic('r')}</span></button></section>
-    <section class="card"><h3>App</h3><p class="m">Build ${h(Bridge.build())}</p><button class="pill full" data-a="update">Check for update</button></section>`}
+    <section class="card"><h3>App</h3><p class="m">Build ${h(Bridge.build())}</p><div id="upd" aria-live="polite">${updView()}</div></section>`}
     <p class="m" style="padding:14px 6px">Fresh foods: USDA food tables. Barcodes: Open Food Facts, looked up only when you scan something new.</p>${Bridge.preview ? '<button class="pill full" data-a="empty">Try it empty, from the first screen</button>' : ''}`,
   add: f => head(f.pick ? 'Add ingredient' : 'Add food') + `<input id="q" type="search" placeholder="2 eggs, 80g oats, banana" aria-label="Search food" value="${h(f.q || '')}" autocomplete="off" style="margin-top:12px">
     <div class="four">${[Bridge.pc ? null : ['guide', 'cam', 'New food by photo'], Bridge.pc ? null : ['scan', 'code', 'Scan barcode'], f.pick ? null : ['dish', 'pot', 'New dish'], ['newfood', 'pen', 'Type it in']].filter(Boolean).map(([a, i, t]) => `<button class="act" data-a="${a}">${ic(i)}${t}</button>`).join('')}</div>${f.pick || !Bridge.plateOn() ? '' : `<button class="card row" style="width:100%" data-a="plate">${tile('cam', 'ta')}<span class="g"><h3>Photo of your plate</h3><small>Rough estimate that you correct</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>`}<div id="res">${results(f)}</div>`,
@@ -251,7 +256,7 @@ function check(f) {
 
 /* ---------- charts ---------- */
 function lineChart(svg, pts, dots, fmt) {
-  const W = svg.clientWidth, H = 210, L = 38, B = 24, all = [...pts, ...dots].map(p => p.v), pad = Math.max(0.5, (Math.max(...all) - Math.min(...all)) * 0.12), lo = Math.min(...all) - pad, hi = Math.max(...all) + pad;
+  const W = svg.clientWidth, H = svg.clientHeight || 210, L = 38, B = 24, all = [...pts, ...dots].map(p => p.v), pad = Math.max(0.5, (Math.max(...all) - Math.min(...all)) * 0.12), lo = Math.min(...all) - pad, hi = Math.max(...all) + pad;
   const x0 = pts[0].x, x1 = Math.max(pts[pts.length - 1].x, x0 + 1), X = x => L + 6 + (x - x0) / (x1 - x0) * (W - L - 18), Y = v => 8 + (hi - v) / (hi - lo) * (H - B - 12);
   const st = [0.5, 1, 2, 5, 10, 20, 50].find(s => (hi - lo) / s <= 5) || 100, gr = []; for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) gr.push(v);
   const dm = x => new Date(x * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
@@ -285,7 +290,7 @@ function pickFood(f, g) {
   const last = [...S.log].reverse().find(l => l.fid === f.id), pick = stack.some(s => s.name === 'dish' || s.name === 'plate');
   g = g || (last && last.g) || (f.pc ? f.pc[0] : 100);
   const pc = f.pc && Math.abs(g / f.pc[0] * 2 - Math.round(g / f.pc[0] * 2)) < 0.02;
-  open('portion', { food: f, unit: pc ? 'pc' : 'g', amt: String(pc ? r1(g / f.pc[0]) : r1(g)), meal: mealNow(), pick });
+  open('portion', { food: f, unit: pc ? 'pc' : 'g', amt: String(pc ? r1(g / f.pc[0]) : r1(g)), meal: forMeal && stack.some(s => s.name === 'add') ? forMeal : mealNow(), pick });
 }
 const readForm = () => document.querySelectorAll('.sheet input[id],.sheet select[id]').forEach(i => F[i.id] = i.value);
 const READ = 'Read from your photo. Check each number against the label before you save.';
@@ -298,7 +303,7 @@ function guided(p, old) {
 const need = (c, t) => { if (!c) toast(t); return c; };
 
 const ACT = {
-  tab: d => { tab = d.v; draw(); scrollTo(0, 0); }, back: () => { readForm(); close(); }, settings: () => open('settings'),
+  tab: d => { tab = d.v; dfood = ''; draw(); scrollTo(0, 0); }, back: () => { readForm(); close(); }, settings: () => open('settings'),
   day: d => { const n = addDays(day, +d.v); if (n <= today()) { day = n; draw(); } },
   link: (d, e) => { if (Bridge.link) { e.preventDefault(); Bridge.link(SRC[d.k][1]); } },
   seg(d) {
@@ -318,7 +323,7 @@ const ACT = {
   goal: () => open('goal', { goal: S.profile.goal, pace: S.profile.pace, activity: S.profile.activity }),
   setgoal() { Object.assign(S.profile, { goal: F.goal, pace: F.pace, activity: F.activity }); review(S, today()); save(); stack = []; tab = 'coach'; draw(); if (F.goal !== goalOf(S, currentWeight(S, today()))) toast('Your weight is already low for your height, so the plan keeps you steady'); },
   you() { readForm(); const b = val(F.born), t = val(F.height); if (!need(b > 1920 && b <= new Date().getFullYear() - 18 && t >= 120 && t <= 230, 'Check the year and height')) return; S.profile.born = b; S.profile.height = t; save(); close(); toast('Saved'); },
-  add: () => { open('add', { q: '' }); }, food: d => pickFood(findFood(S, d.id), d.g && +d.g),
+  add: d => { forMeal = d && d.m; open('add', { q: '' }); }, food: d => pickFood(findFood(S, d.id), d.g && +d.g),
   amt: d => { F.amt = d.v; drawSheet(); },
   log() {
     readForm(); const g = grams(F); if (!need(g > 0 && g <= 5000, 'Enter how much')) return;
@@ -419,7 +424,7 @@ const ACT = {
   dropw() { const w = S.draft; S.draft = null; save(); stack = []; draw(); toast(w.edit ? 'Changes cancelled' : 'Workout thrown away', w.edit ? null : () => S.draft = w); },
   cardio: () => open('cardio', { ctype: 'Walk' }), savecardio() { readForm(); const m = val(F.min); if (!need(m > 0, 'Enter the minutes')) return; S.workouts.push({ id: uid(), d: today(), name: F.ctype, plan: null, ex: [{ n: F.ctype, min: m, km: val(F.km), sets: [] }] }); save(); close(); toast('Saved'); },
   exinfo: d => open('exinfo', { n: d.n }), oldw: d => open('oldw', { id: d.id }), delw() { const i = S.workouts.findIndex(w => w.id === F.id), w = S.workouts[i]; S.workouts.splice(i, 1); save(); close(); toast('Removed', () => S.workouts.splice(i, 0, w)); },
-  export: () => Bridge.export(JSON.stringify({ ...S, plates: S.plates.filter(p => p.st === 'ok') })), import: () => Bridge.import(), update: () => { toast('Checking...'); Bridge.update(); },
+  export: () => Bridge.export(JSON.stringify({ ...S, plates: S.plates.filter(p => p.st === 'ok') })), import: () => Bridge.import(), update: () => { if (upd != null) return; updSet('check'); Bridge.update(); },
   empty: () => { const o = S; S = EMPTY(); S.theme = o.theme; S.accent = o.accent; stack = []; F = {}; draw(); }, sample: () => { stack = []; App.load(Bridge.load()); }
 };
 
@@ -448,7 +453,8 @@ const App = {
   plateDone(j) { const r = JSON.parse(j), p = S.plates.find(x => x.id === r.id); sending.delete(r.id); if (!p) return; if (r.error === 'gone') { dropPlate(p); save(); if (F.p === p) stack = []; draw(); return toast('That photo is no longer on this phone'); }
     if (r.error) p.err = r.error; else { p.st = 'ok'; p.items = plateItems(r.items); } save(); const top = stack[stack.length - 1]; if (!top || F.p === p) draw(); if (F.p !== p && !r.error) toast('Your plate estimate is ready on Today'); },
   imported(s) { try { const o = JSON.parse(s); if (o.v !== 1 || !Array.isArray(o.log) || !o.weights) throw 0; const old = S; S = { ...EMPTY(), ...o }; M = freshSync(); checked = false; Object.assign(EX, S.exs); LIMITS = S.limits; look(); save(); stack = []; draw(); toast(Bridge.syncOn() ? 'Copy loaded, now combining it with the PC' : 'Copy loaded', () => { S = old; M = freshSync(); checked = false; look(); }); } catch (e) { toast('That file isn\'t a copy from this app'); } },
-  toast, back() { if (stack.length && S.profile) { readForm(); close(); return true; } if (tab !== 'today') { tab = 'today'; draw(); return true; } return false; }, resume() { later(50); if (S && S.profile) retryPlates(); if (S && !stack.length) draw(); }, state: () => S
+  toast, updating(t) { if (/^\d+$/.test(t)) return updSet(+t >= 100 ? 'install' : +t); updSet(null); toast(t); },
+  back() { if (stack.length && S.profile) { readForm(); close(); return true; } if (tab !== 'today') { tab = 'today'; draw(); return true; } return false; }, resume() { if (upd === 'install') updSet(null); later(50); if (S && S.profile) retryPlates(); if (S && !stack.length) draw(); }, state: () => S
 };
 window.App = App;
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) ACT[b.dataset.a](b.dataset, e); });
@@ -467,6 +473,8 @@ document.addEventListener('focusin', e => { if (F.words && /^(n|brand)$/.test(e.
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'amt') ACT.log(); if (e.key === 'Escape' && stack.length && S.profile) close(); });
 setInterval(() => { if (!document.hidden && !going && S) later(0); }, Bridge.pc ? 20000 : 60000);
 if (Bridge.pc) { addEventListener('beforeunload', e => { if (Bridge.syncOn() && dirty()) e.preventDefault(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) later(50); }); }
-addEventListener('resize', () => { document.querySelectorAll('svg.ch').forEach(s => CHART[s.dataset.c](s)); });
+/*DESK*/
+let wide = DESK();
+addEventListener('resize', () => { if (S && wide !== DESK()) { wide = DESK(); draw(); } document.querySelectorAll('svg.ch').forEach(s => CHART[s.dataset.c](s)); });
 App.load(Bridge.load());
 }
