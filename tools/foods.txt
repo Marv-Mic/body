@@ -158,3 +158,10 @@ Beer|birra|Alcoholic beverage, beer, regular, all|
 Wine, red|inbid|Alcoholic beverage, wine, table, red|
 Wine, white|inbid|Alcoholic beverage, wine, table, white|
 Whey protein powder|shake|Beverages, Protein powder whey based|
+Pork sausage, raw|zalzett|Pork sausage, link/patty, unprepared|
+Pork sausage, fried|zalzett|Pork sausage, link/patty, cooked, pan-fried|
+Puff pastry, raw|sfoglia|Puff pastry, frozen, ready-to-bake|
+Puff pastry, baked|sfoglia|Puff pastry, frozen, ready-to-bake, baked|
+Pizza, cheese and tomato|margherita|Fast Food, Pizza Chain, 14" pizza, cheese topping, regular crust|107 slice
+Chips, fried|fries patata moqlija|Fast foods, potato, french fried in vegetable oil|
+Tomato paste|kunserva|Tomato products, canned, paste, without salt added|
