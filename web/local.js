@@ -25,6 +25,26 @@ const LOCAL = [
   ['e22', 'Bigilla', 'broad bean dip', 151, 7, 14, 6, 6, null, null, 'the usual ingredients'],
   ['e23', 'Galletti', 'maltese water crackers biscuits', 399, 10.5, 74, 6, 3.5, null, null, 'similar water crackers'],
   ['e24', 'Rabbit stew', 'stuffat tal-fenek', 139, 16, 3, 7, 0.6, [300, 'portion'], null, 'the usual ingredients, weighed without bones'],
-  ['e25', 'Minestra', 'vegetable soup soppa', 46, 2, 6.5, 1, 1.5, [350, 'bowl'], null, 'the usual ingredients']
+  ['e25', 'Minestra', 'vegetable soup soppa', 46, 2, 6.5, 1, 1.5, [350, 'bowl'], null, 'the usual ingredients'],
+  ['e26', 'Tortilla wrap, wheat', 'wraps tortillas burrito', 318, 7.5, 54.2, 7.4, 2, [62, 'wrap'], { sat: 1.2, sug: 2.7, salt: 0.76 }, 'the label of a common brand', [[40, 'Small'], [62, 'Normal'], [90, 'Extra large']]],
+  ['e27', 'Burger bun', 'hamburger bun hot dog roll soft roll', 271, 9, 47, 4.6, 2.6, [55, 'bun'], null, 'typical soft white buns'],
+  ['e28', 'Beef mince, cooked', 'burger patty minced beef kapuljat', 230, 26, 0, 14, 0, null, null, 'similar cooked mince with 10 to 15% fat'],
+  ['e29', 'White fish, cooked', 'cod lampuki dorado hake sole grilled fish', 107, 23, 0, 1.7, 0, null, null, 'similar white fish, cooked without oil'],
+  ['e30', 'Breaded chicken, fried', 'nuggets schnitzel chicken strips goujons popcorn chicken', 267, 16, 15.5, 15.5, 1, null, null, 'typical breaded chicken'],
+  ['e31', 'Kebab or doner meat', 'doner shawarma gyros', 233, 20, 4, 15, 0.5, null, null, 'typical takeaway kebab meat, which varies a lot'],
+  ['e32', 'Falafel', '', 334, 13.3, 27, 17.8, 4.9, [17, 'falafel', 'falafel'], null, 'similar homemade falafel'],
+  ['e33', 'Salami', 'pepperoni salame', 400, 22, 1.5, 34, 0, null, { salt: 4 }, 'typical salami'],
+  ['e34', 'Mashed potato', 'mash puree', 111, 2, 15, 4.3, 1.5, null, null, 'the usual ingredients, with milk and butter'],
+  ['e35', 'Roast potatoes', 'patata l-forn wedges', 150, 2.6, 23, 4.8, 2.2, null, null, 'the usual ingredients, with a little oil'],
+  ['e36', 'Noodles, cooked', 'egg noodles ramen', 137, 4.5, 24, 2.1, 1.2, null, null, 'similar cooked egg noodles'],
+  ['e37', 'Bulgur, cooked', 'bulgur wheat', 80, 3.1, 14, 0.2, 4.5, null, null, 'plain cooked bulgur'],
+  ['e38', 'Mixed vegetables, cooked', 'veg veggies vegetables', 58, 2.7, 9, 0.4, 3.8, null, null, 'a usual mix with peas, carrots and beans'],
+  ['e39', 'Tomato sauce, for pasta', 'zalza passata sugo marinara', 54, 1.5, 7, 1.9, 1.6, null, null, 'typical jars'],
+  ['e40', 'Ketchup', '', 106, 1.2, 24.5, 0.1, 0.4, [15, 'tablespoon'], null, 'typical ketchup'],
+  ['e41', 'Barbecue sauce', 'bbq', 153, 0.9, 36, 0.4, 0.8, [17, 'tablespoon'], null, 'typical barbecue sauce'],
+  ['e42', 'Light mayonnaise', 'mayo light', 272, 0.8, 8, 26.3, 0, [15, 'tablespoon'], null, 'typical light mayonnaise'],
+  ['e43', 'Pesto', '', 440, 5, 6, 43.5, 2, [15, 'tablespoon'], null, 'typical jars'],
+  ['e44', 'Tzatziki', 'yogurt sauce cucumber', 119, 4, 4, 9.5, 0.5, [20, 'tablespoon'], null, 'typical tzatziki'],
+  ['e45', 'Mustard', '', 73, 3.7, 5, 3.6, 3, [15, 'tablespoon'], null, 'typical mustard']
 ].map(([id, n, a, k, p, c, f, fib, pc, nu, est, sz]) => ({ id, n, a, k, p, c, f, fib, ...(pc ? { pc } : {}), ...(nu ? { nu } : {}), est, ...(sz ? { sz } : {}) }));
 FOODS.push(...LOCAL);
