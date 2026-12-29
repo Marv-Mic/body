@@ -4,6 +4,7 @@
     <color name="w_green">#157A41</color><color name="w_p">#F0525A</color><color name="w_c">#EDA100</color><color name="w_f">#12A594</color>
     <string name="w_today">Calories left</string><string name="w_today_d">Calories and macros left today, with a quick add button</string>
     <string name="w_add">Add food</string><string name="w_add_d">Opens straight on Add food</string>
+    <string name="w_weight">Weight</string><string name="w_weight_d">Log your weight in one tap</string>
     <string name="w_train">Workout</string><string name="w_train_d">Your next workout, one tap away</string>
     <style name="WText"><item name="android:textColor">@color/w_ink</item><item name="android:maxLines">1</item><item name="android:ellipsize">end</item></style>
     <style name="WSmall" parent="WText"><item name="android:textColor">@color/w_mute</item><item name="android:textSize">12sp</item></style>

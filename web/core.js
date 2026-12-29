@@ -483,10 +483,18 @@ function nextLift(S, name, today, range) {
   return say(kg, Math.min(x.hi, low + 1), 'Same weight, one more rep than last time.');
 }
 /* The few numbers the home screen widgets need. */
+/* The weight he most likely has on a day: his last seven weigh-ins, carried on at the speed of the last six weeks.
+   In simulated weigh-ins this was closer than the last number, and than the trend line, which runs behind while he loses weight. */
+function expectKg(S, d) {
+  const l = weighIns(S).filter(w => w.d < d), z = l[l.length - 1]; if (!z) return r1(S.profile.startKg);
+  const r = l.slice(-7).filter(w => z.x - w.x <= 14), far = l.filter(w => z.x - w.x <= 42), s = far.length >= 6 && slope(far.map(w => ({ ...w, t: w.kg })));
+  return r1(avg(r, w => w.kg) + (s ? clamp(s.b, -0.12, 0.12) * Math.min(14, dayNo(d) - avg(r, w => w.x)) : 0));
+}
 function widgetData(S, t) {
   if (!S.profile || !S.plans.length) return {};
   const p = planFor(S, t), e = totals(dayLog(S, t)), R = S.train ? routine(S.train) : [], w = R.length && R[nextWorkout(S)], l = S.workouts[S.workouts.length - 1];
-  return { d: t, k: p.k, p: p.p, c: p.c, f: p.f, ek: Math.round(e.k), ep: Math.round(e.p), ec: Math.round(e.c), ef: Math.round(e.f), w: w && w.ex.length ? { n: w.n, ex: w.ex.length, sets: sum(w.ex, x => x.sets) } : null, live: S.draft ? S.draft.name : '', last: l ? l.d : '', green: S.accent === 'green' };
+  const wd = Object.keys(S.weights).filter(d => d <= t).sort().pop() || '';
+  return { d: t, wd, wk: wd && S.weights[wd].toFixed(1), k: p.k, p: p.p, c: p.c, f: p.f, ek: Math.round(e.k), ep: Math.round(e.p), ec: Math.round(e.c), ef: Math.round(e.f), w: w && w.ex.length ? { n: w.n, ex: w.ex.length, sets: sum(w.ex, x => x.sets) } : null, live: S.draft ? S.draft.name : '', last: l ? l.d : '', green: S.accent === 'green' };
 }
 /* Hard sets per muscle. sets: a muscle that only helps counts as half. direct: only exercises aimed at it, which is how the weekly limits count. */
 function volume(S, from, to) {
