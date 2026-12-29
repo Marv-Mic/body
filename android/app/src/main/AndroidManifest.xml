@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Reads labels and packs live, on the phone. Android asks him the first time; no picture is kept or sent. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- A short buzz when the rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 

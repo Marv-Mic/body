@@ -2,7 +2,7 @@
    All on the phone, with a word list instead of an AI. What it doesn't know it asks about.
    Per food: the words for it, the food, a normal amount inside a wrap or sandwich, a normal amount on a plate, grams in a spoon. */
 const PARTS = [
-  ['chicken|chicken breast|grilled chicken|tigiega', 'u05064', 90, 150], ['chicken thigh|chicken leg|roast chicken|drumstick', 'u05098', 90, 150], ['chicken wing', 'u05103', 90, 150],
+  ['chicken|chicken breast|grilled chicken|tigiega', 'u05064', 90, 150], ['chicken thigh|chicken leg|drumstick', 'u05098', 90, 150], ['chicken wing', 'u05103', 90, 150], ['roast chicken|whole chicken|rotisserie chicken|spit chicken', 'e46', 90, 170], ['lasagne|lasagna|lazanja', 'e48', 350, 350], ['pork rib|spare rib|rib', 'e51', 120, 200], ['duck|roast duck|papra', 'e53', 90, 150],
   ['breaded chicken|fried chicken|chicken nugget|nugget|schnitzel|chicken strip|crispy chicken|chicken goujon|chicken cutlet', 'e30', 90, 150], ['turkey|turkey breast', 'u05220', 60, 150],
   ['beef mince|minced beef|minced meat|mince|mincemeat|ground beef|patty|beef patty|kapuljat|meatball', 'e28', 90, 150], ['steak|beef|sirloin|beef strip', 'u23610', 90, 180], ['pork|pulled pork|pork chop|pork loin', 'u10027', 90, 150], ['lamb', 'u17014', 90, 150], ['rabbit|fenek', 'u17179', 90, 180],
   ['kebab meat|doner|shawarma|gyros|kebab', 'e31', 120, 150], ['bacon|pancetta', 'u10862', 20, 25], ['ham|prosciutto|perzut', 'u10149', 40, 50], ['salami|pepperoni|salame', 'e33', 25, 30], ['sausage|pork sausage|hot dog sausage|frankfurter', 'u07064', 65, 130], ['maltese sausage|zalzett|zalzetta', 'e11', 70, 140],
