@@ -69,7 +69,7 @@ object Widgets {
     }
 
     private fun today(c: Context, g: Glance, layout: Int) = RemoteViews(c.packageName, layout).apply {
-        setTextViewText(R.id.left, if (g.ready) num(Math.abs(g.left)) else "Body")
+        setTextViewText(R.id.left, if (g.ready) num(Math.abs(g.left)) else "Fitness")
         setTextViewText(R.id.label, if (!g.ready) "Open the app to start" else if (g.left < 0) "kcal over" else "kcal left")
         for ((k, text, bar) in listOf(Triple("p", R.id.p, R.id.pbar), Triple("c", R.id.c, R.id.cbar), Triple("f", R.id.f, R.id.fbar))) {
             if (layout == R.layout.widget_today_small && k != "p") continue

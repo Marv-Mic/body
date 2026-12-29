@@ -1,4 +1,4 @@
-# Body
+# Fitness (app ID and repo: body)
 Food, weight and training log for Android, with a coach that learns the real daily burn from the logged data. The phone keeps a full copy and works offline; signing in with Google keeps a second copy in the owner's own Firebase, shared with the PC page.
 
 - `web/`: the screens and the brain (`core.js`). `tools/build.py` joins them into one page for the app or for the preview.

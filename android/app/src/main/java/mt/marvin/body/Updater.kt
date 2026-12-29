@@ -63,7 +63,7 @@ class UpdateReceiver : BroadcastReceiver() {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 try { c.startActivity(confirm) } catch (_: Exception) {}
             }
-            PackageInstaller.STATUS_SUCCESS -> Toast.makeText(c, "Body updated", Toast.LENGTH_LONG).show()
+            PackageInstaller.STATUS_SUCCESS -> Toast.makeText(c, "Fitness updated", Toast.LENGTH_LONG).show()
             else -> Toast.makeText(c, "Update failed: " + (i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "unknown"), Toast.LENGTH_LONG).show()
         }
     }

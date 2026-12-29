@@ -20,7 +20,7 @@ object Lookup {
             val con = URL(url(code)).openConnection() as HttpURLConnection
             con.connectTimeout = 8000
             con.readTimeout = 8000
-            con.setRequestProperty("User-Agent", "BodyApp/1.0")
+            con.setRequestProperty("User-Agent", "FitnessApp/1.0")
             try {
                 if (con.responseCode == 404) return out.toString()
                 if (con.responseCode != 200) return out.put("offline", true).toString()
