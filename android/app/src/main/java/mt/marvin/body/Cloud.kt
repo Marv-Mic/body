@@ -85,7 +85,7 @@ class Cloud(config: String, private val vault: Vault) {
 
     companion object {
         private const val MAX = 30_000_000
-        private val OPS = setOf("runQuery", "runAggregationQuery", "beginTransaction", "batchGet", "commit", "rollback")
+        private val OPS = setOf("runQuery", "runAggregationQuery", "batchGet", "commit")
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
         fun address(base: String, uid: String, op: String): String {

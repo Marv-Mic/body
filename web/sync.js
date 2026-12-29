@@ -50,29 +50,29 @@ function merge(S, M, list) {
 
 /* ---------- the copy in Firebase (Firestore) ----------
    Records are packed together, about a day of food per document, so a year is a few hundred documents and stays far inside the free plan.
-   A document is only ever changed inside a transaction, so two devices saving at once can't undo each other. */
+   A document is only written if nobody changed it since we read it, so two devices saving at once can't undo each other.
+   (Google keeps real transactions over this web address for servers; a signed-in person gets a 403.) */
 const bucketOf = k => { const kind = kindOf(k), id = k.slice(kind.length + 1), n = { log: 3, food: 3, workout: 2, weight: 4, day: 4, plan: 4 }[kind]; return n ? `${kind}-${id.slice(0, n).replace(/[^\w]/g, '_')}` : kind; };
 const bucketCount = M => new Set(Object.keys(M.b).filter(k => M.b[k][2]).map(bucketOf)).size;
 class CloudError extends Error { constructor(why) { super(why); this.why = why; } }
 async function exchange(http, path, { at, changes, known }) {
   const ask = async (op, body) => {
     const r = await http(op, body); if (r.status === 200) return r.body;
-    throw new CloudError(r.status === 0 ? 'offline' : r.status === 401 ? 'signin' : r.status === 403 ? 'account' : r.status === 409 ? 'again' : r.status === 429 ? 'limit' : r.status >= 500 ? 'busy' : 'cloud');
+    throw new CloudError(r.status === 0 ? 'offline' : r.status === 401 ? 'signin' : r.status === 403 ? 'account' : r.status === 409 || op === 'commit' && (r.status === 400 || r.status === 404) ? 'again' : r.status === 429 ? 'limit' : r.status >= 500 ? 'busy' : 'cloud');
   };
   const unpack = d => { try { const o = JSON.parse(d.fields.r.stringValue); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
   const by = new Map(); for (const c of changes) { const b = bucketOf(c.k); by.has(b) ? by.get(b).push(c) : by.set(b, [c]); }
   // A cloud with less in it than we already sent has been emptied: send everything again instead of believing it.
   if (known) { const c = await ask('runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'body' }] }, aggregations: [{ alias: 'n', count: {} }] } }); if (Number(c[0].result.aggregateFields.n.integerValue) < known) return { resend: true }; }
   const names = [...by.keys()];
-  for (let i = 0; i < names.length; i += 50) for (let go = 0; ; go++) { let transaction; try {
-    const part = names.slice(i, i + 50); ({ transaction } = await ask('beginTransaction', { options: { readWrite: {} } }));
-    const have = new Map((await ask('batchGet', { documents: part.map(b => `${path}/body/${b}`), transaction })).filter(x => x.found).map(x => [x.found.name.split('/').pop(), unpack(x.found)]));
+  for (let i = 0; i < names.length; i += 50) for (let go = 0; ; go++) try {
+    const part = names.slice(i, i + 50);
+    const have = new Map((await ask('batchGet', { documents: part.map(b => `${path}/body/${b}`) })).filter(x => x.found).map(x => [x.found.name.split('/').pop(), { o: unpack(x.found), at: x.found.updateTime }]));
     const writes = [];
-    for (const b of part) { const o = new Map(Object.entries(have.get(b) || {})); let n = 0; for (const c of by.get(b)) { const old = o.get(c.k); if (!old || c.t > old[0]) { o.set(c.k, [c.t, c.v]); n++; } }
-      if (n) writes.push({ update: { name: `${path}/body/${b}`, fields: { r: { stringValue: JSON.stringify(Object.fromEntries(o)) } } }, updateTransforms: [{ fieldPath: 'u', setToServerValue: 'REQUEST_TIME' }] }); }
-    await ask('commit', { writes, transaction }); break;
-  } catch (e) { if (transaction && e.why !== 'offline') await http('rollback', { transaction });      // or the documents stay locked for a while
-    if (e.why !== 'again' || go > 3) throw e.why === 'again' ? new CloudError('busy') : e; await new Promise(r => setTimeout(r, 200 * (go + 1) + Math.random() * 300)); } }
+    for (const b of part) { const was = have.get(b), o = new Map(Object.entries(was ? was.o : {})); let n = 0; for (const c of by.get(b)) { const old = o.get(c.k); if (!old || c.t > old[0]) { o.set(c.k, [c.t, c.v]); n++; } }
+      if (n) writes.push({ update: { name: `${path}/body/${b}`, fields: { r: { stringValue: JSON.stringify(Object.fromEntries(o)) } } }, updateTransforms: [{ fieldPath: 'u', setToServerValue: 'REQUEST_TIME' }], currentDocument: was ? { updateTime: was.at } : { exists: false } }); }
+    if (writes.length) await ask('commit', { writes }); break;
+  } catch (e) { if (e.why !== 'again' || go > 3) throw e.why === 'again' ? new CloudError('busy') : e; await new Promise(r => setTimeout(r, 200 * (go + 1) + Math.random() * 300)); }
   // Ask from two minutes before the last answer, so a save that was still on its way then isn't missed. Seeing a record twice is harmless.
   const from = at ? { where: { fieldFilter: { field: { fieldPath: 'u' }, op: 'GREATER_THAN', value: { timestampValue: new Date(at - 120000).toISOString() } } } } : {};
   const docs = (await ask('runQuery', { structuredQuery: { from: [{ collectionId: 'body' }], ...from } })).filter(x => x.document).map(x => x.document), out = []; let last = at;

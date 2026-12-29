@@ -27,6 +27,10 @@ test('label: photo tilted 6 degrees',()=>A.deepEqual(readLabel(W(EN,6),6),want))
 test('label: portion column first',()=>A.deepEqual(readLabel(W(EN.map(r=>r.length<3?r:[r[0],[r[2][0],340],[r[1][0],700]]))),want));
 test('label: Italian, kcal on its own row',()=>A.deepEqual(readLabel(W([[['Valori medi per 100 g',0]],[['Energia',0],['1046 kJ',400]],[['250 kcal',400]],[['Grassi',0],['12 g',400]],[['di cui acidi grassi saturi',0],['5,5 g',400]],[['Carboidrati',0],['20 g',400]],[['di cui zuccheri',0],['3 g',400]],[['Proteine',0],['15 g',400]],[['Sale',0],['1,2 g',400]]])),{k:250,f:12,sat:5.5,c:20,sug:3,p:15,salt:1.2}));
 test('label: misread digit is caught',()=>{A(labelCheck(want).ok);A(!labelCheck({...want,c:5.9}).ok);A(!labelCheck({k:375,p:11}).ok)});
+const L=(t,x,y,w,h)=>({t,x,y,w,h});
+test('front of pack: brand on top, name over two lines, weight and small print ignored',()=>{const r=packName([L('BENNA',20,10,300,80),L('FRESH',30,140,200,50),L('MILK',40,200,160,48),L('Source of calcium',30,300,200,18),L('1 L',30,350,60,60),L('250 g',30,420,60,60)]);A.equal(r.n,'Fresh milk');A.equal(r.brand,'Benna');A(r.words.includes('Source of calcium'));A(!r.words.some(w=>/250|1 L/.test(w)))});
+test('front of pack: a brand seen before is recognised under the name',()=>{const r=packName([L('Skimmed Milk',20,10,300,80),L('Benna',30,140,200,30)],['Benna','']);A.deepEqual([r.n,r.brand],['Skimmed Milk','Benna'])});
+test('front of pack: one word, none, junk',()=>{A.deepEqual(packName([L('Oats',0,0,50,20)]),{n:'Oats',brand:'',words:['Oats']});A.equal(packName([]).n,'');A.equal(packName([L('12',0,0,9,9),L('%',0,0,9,9)]).words.length,0)});
 test('built-in foods add up',()=>{const bad=FOODS.filter(f=>!labelCheck(f).ok).map(f=>f.n+' '+f.k+' vs '+labelCheck(f).est);console.log('   off:',bad.join('; '))});
 test('routines',()=>{for(const kit of['gym','home','body'])for(const days of[2,3,4,5]){const S=blank();S.train={days,kit,level:'some'};const R=routine(S.train);R.forEach(w=>w.ex.forEach(e=>A(EX[e.n],e.n)));
   S.workouts=R.map((w,i)=>({d:addDays('2026-12-01',i),ex:w.ex.map(e=>({n:e.n,sets:Array(e.sets).fill({kg:1,r:9})}))}));
