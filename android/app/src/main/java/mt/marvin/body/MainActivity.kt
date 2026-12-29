@@ -82,7 +82,7 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); go(i) }
 
-    /** A tap on a widget. Only these three words are let through. */
+    /** A tap on a widget. Only the names of the widgets are let through. */
     private fun go(i: Intent) { i.getStringExtra("go")?.let { if (it in Widgets.KINDS) js("go", it) } }
 
     override fun onResume() { super.onResume(); if (ready) js("resume") }
@@ -113,7 +113,7 @@ class MainActivity : Activity() {
             val m = AppWidgetManager.getInstance(this@MainActivity)
             val cls = Widgets.KINDS[kind]
             if (cls != null && !(m.isRequestPinAppWidgetSupported && m.requestPinAppWidget(ComponentName(this@MainActivity, cls), null, null)))
-                say("Hold an empty spot on your home screen, tap Widgets, then Body")
+                say("Hold an empty spot on your home screen, tap Widgets, then Fitness")
         }
         @JavascriptInterface fun build(): String = Updater.current(this@MainActivity).toString()
 

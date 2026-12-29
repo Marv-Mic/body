@@ -26,6 +26,10 @@ class Glance(text: String, private val today: String) {
     fun eaten(x: String) = if (o.optString("d") == today) o.optInt("e$x") else 0
     val left get() = target("k") - eaten("k")
 
+    /** Big and small line of the weight widget, and whether today is done. */
+    val weighed = o.optString("wd") == today
+    val weight get() = (if (o.optString("wk") == "") "Weight" else "${o.optString("wk")} kg") to (if (weighed) "Logged today" else "Tap to log")
+
     /** Title and small line of the workout widget. */
     val workout: Pair<String, String> get() {
         val w = o.optJSONObject("w")
@@ -39,7 +43,7 @@ class Glance(text: String, private val today: String) {
 }
 
 object Widgets {
-    val KINDS = mapOf("today" to TodayWidget::class.java, "add" to AddWidget::class.java, "train" to WorkoutWidget::class.java)
+    val KINDS = mapOf("today" to TodayWidget::class.java, "add" to AddWidget::class.java, "train" to WorkoutWidget::class.java, "weight" to WeightWidget::class.java)
     private fun num(n: Int) = String.format(Locale.UK, "%,d", n)
 
     fun store(c: Context) = Store(c.filesDir, "widget.json")
@@ -55,6 +59,12 @@ object Widgets {
             m.updateAppWidget(ids, when (kind) {
                 "today" -> RemoteViews(mapOf(SizeF(100f, 90f) to today(c, g, R.layout.widget_today_small), SizeF(230f, 110f) to today(c, g, R.layout.widget_today)))
                 "add" -> RemoteViews(c.packageName, R.layout.widget_add).apply { tint(c, g, R.id.plus); setOnClickPendingIntent(android.R.id.background, go(c, "add")) }
+                "weight" -> RemoteViews(c.packageName, R.layout.widget_weight).apply {
+                    val (a, b) = g.weight
+                    setTextViewText(R.id.name, a); setTextViewText(R.id.info, b); tint(c, g, R.id.icon)
+                    setImageViewResource(R.id.icon, if (g.weighed) R.drawable.w_done else R.drawable.w_scale)
+                    setOnClickPendingIntent(android.R.id.background, go(c, "weight"))
+                }
                 else -> RemoteViews(c.packageName, R.layout.widget_workout).apply {
                     val (a, b) = g.workout
                     setTextViewText(R.id.name, a); setTextViewText(R.id.info, b); tint(c, g, R.id.icon)
@@ -98,3 +108,4 @@ abstract class BodyWidget : AppWidgetProvider() {
 class TodayWidget : BodyWidget()
 class AddWidget : BodyWidget()
 class WorkoutWidget : BodyWidget()
+class WeightWidget : BodyWidget()

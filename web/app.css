@@ -74,3 +74,7 @@ svg.ch{display:block;width:100%;height:210px;touch-action:pan-y}svg.ch text{fill
 .desk .asks{margin-bottom:18px}.asks p{max-width:70ch}
 .dial .mb{gap:10px;flex-wrap:wrap}
 .lk .g{flex:1}
+.wg{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:12px}.wg button{min-height:56px;text-align:center;padding:0;border-radius:16px;background:var(--soft);font-weight:700;font-size:17px}.wg .near{outline:2px solid var(--acc);color:var(--acc)}.wg .on,.wg button:active{background:var(--acc);color:var(--on)}
+.rul{overflow-x:scroll;scrollbar-width:none;height:62px;margin-top:10px;position:relative;padding:0 50%;-webkit-mask-image:linear-gradient(90deg,#0000,#000 20% 80%,#0000);background:linear-gradient(var(--acc),var(--acc)) center top/3px 38px no-repeat}.rul::-webkit-scrollbar{display:none}.rul div{position:relative;height:100%;background:repeating-linear-gradient(90deg,var(--mute) 0 2px,#0000 2px 120px) -1px 0/auto 28px no-repeat,repeating-linear-gradient(90deg,var(--line) 0 2px,#0000 2px 12px) -1px 0/auto 16px no-repeat}.rul span{position:absolute;bottom:4px;transform:translateX(-50%);font-size:13px;color:var(--mute)}@media(hover:hover) and (pointer:fine){.rul{display:none}}
+.mplus{background:var(--acc);color:var(--on);border-radius:50%}.meal>.row{gap:10px}.meal .star{margin:0 -6px}
+#toast{width:max-content;max-width:calc(100vw - 32px)}#toast button{flex:none}
