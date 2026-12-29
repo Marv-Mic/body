@@ -134,13 +134,38 @@ function searchFoods(S, q) {
 }
 
 /* ---------- reading a nutrition label ----------
-   words: [{t, x, y, w, h}] from the phone's text reader, angle in degrees. */
+   words: [{t, x, y, w, h}] from the phone's text reader, angle in degrees.
+   On a round or leaning pack the values sit higher or lower than their names, so it tries a range of
+   slopes and keeps the reading that is complete and adds up. */
 const LABEL = {
   sat: /satur|satt|ges.ttigt|gesatt|verzadigd/, fib: /fibre|fiber|fibra|fibres|ballast|vezel/, sug: /sugar|zuccher|zucker|sucre|azucar|suiker/,
   p: /protein|proteic|eiwei|eiwit/, c: /carbo|carboid|kohlenhydr|glucid|hidrato|koolhydr/, salt: /\b(salt|sale|salz|sel|sal|zout)\b/,
   f: /\b(fats?|grassi|fett|grasas|vet|lipid\w*|lipidos)\b|matieres grasses/
 };
 function readLabel(words, angle = 0) {
+  let best = null, top = -Infinity;
+  for (let i = 0; i <= 24; i++) {
+    const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, v = readRows(words, angle + d), all = ['k', 'p', 'c', 'f'].every(x => v[x] != null);
+    const off = all ? Math.abs(4 * v.p + 4 * v.c + 9 * v.f + 2 * (v.fib || 0) - v.k) / Math.max(v.k, 20) : 0;
+    const s = 10 * ['k', 'p', 'c', 'f'].filter(x => v[x] != null).length + ['sat', 'sug', 'fib', 'salt'].filter(x => v[x] != null).length - Math.min(8, off * 25) - (v.sat > v.f ? 4 : 0) - (v.sug > v.c ? 4 : 0) - Math.abs(d) * 0.1;
+    if (s > top) { top = s; best = v; }
+  }
+  return comma(best);
+}
+/* A comma the reader missed (49 for 4,9) is put back when exactly one way of doing that matches the calories. */
+function comma(v) {
+  if (!v || ['k', 'p', 'c', 'f'].some(x => v[x] == null) || labelCheck(v).ok) return v;
+  const fits = [];
+  for (let m = 1; m < 8; m++) {
+    const t = { ...v }, ks = ['p', 'c', 'f'].filter((x, i) => m >> i & 1);
+    if (ks.some(x => v[x] < 10 || v[x] % 1)) continue;
+    ks.forEach(x => t[x] = v[x] / 10); if (Math.abs(4 * t.p + 4 * t.c + 9 * t.f + 2 * (t.fib || 0) - t.k) <= Math.max(3, t.k * 0.04)) fits.push([t, ks]);
+  }
+  if (fits.length !== 1) return v;
+  const [t] = fits[0]; for (const [a, b] of [['sug', 'c'], ['sat', 'f']]) if (t[a] > t[b]) t[a] /= 10;
+  return { ...t, fixed: fits[0][1] };
+}
+function readRows(words, angle) {
   const a = -angle * Math.PI / 180, W = words.map(w => {
     const x = w.x + w.w / 2, y = w.y + w.h / 2;
     return { t: w.t, h: w.h, w: w.w, x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
@@ -161,6 +186,11 @@ function readLabel(words, angle = 0) {
   const numbers = r => [...r.p.replace(/(\d)\s*[,.]\s*(\d)/g, (m, a, b) => (a + '.' + b).padEnd(m.length)).replace(/\bo(?=[.,]\d|\s*g\b)/g, '0').matchAll(/(\d+(?:\.\d+)?)\s*(kcal|kj|%|mg|g\b)?/g)]
     .map(m => ({ v: +m[1] / (m[2] === 'mg' ? 1000 : 1), u: m[2], x: r.at[m.index] })).filter(n => n.u !== '%');
   const best = l => !l.length ? null : col == null ? l[0] : l.reduce((a, b) => Math.abs(b.x - col) < Math.abs(a.x - col) ? b : a);
+  // The values stand in columns. Only the one under "per 100 g" counts, never the portion next to it.
+  const X = rows.filter(r => !/100\s*(g|ml)\b/.test(r.p)).flatMap(r => numbers(r).filter(n => n.u === 'g')).map(n => n.x).sort((a, b) => a - b), gap = 3 * (avg(W, w => w.h) || 1), cols = [];
+  for (const x of X) { const c = cols[cols.length - 1]; if (c && x - c[c.length - 1] < gap) c.push(x); else cols.push([x]); }
+  const mine = col == null || !cols.length ? null : cols.reduce((a, b) => Math.abs(avg(b, x => x) - col) < Math.abs(avg(a, x => x) - col) ? b : a);
+  const under = l => mine ? l.filter(n => n.x > mine[0] - gap && n.x < mine[mine.length - 1] + gap) : l;
   const out = {};
   let en = null;
   for (const r of rows) { const l = numbers(r).filter(n => n.u === 'kcal'); if (l.length) { en = best(l); break; } }
@@ -170,7 +200,7 @@ function readLabel(words, angle = 0) {
   if (en) out.k = Math.round(en.v);
   else for (const r of rows) { const l = numbers(r).filter(n => n.u === 'kj'); if (l.length) { out.k = Math.round(best(l).v / 4.184); break; } }
   for (const r of rows) for (const key in LABEL) if (LABEL[key].test(r.p)) {
-    const n = best(numbers(r).filter(n => n.u !== 'kcal' && n.u !== 'kj' && n.v <= 100));
+    const n = best(under(numbers(r)).filter(n => n.u !== 'kcal' && n.u !== 'kj' && n.v <= 100));
     if (n && out[key] == null) out[key] = n.v;
     break;
   }
@@ -199,7 +229,7 @@ function labelCheck(f) {
   if (miss.length) return { ok: false, miss };
   const est = 4 * f.p + 4 * f.c + 9 * f.f + 2 * (f.fib || 0);
   if (f.p + f.c + f.f > 101) return { ok: false, est, over: true };
-  return { ok: Math.abs(est - f.k) <= Math.max(25, f.k * 0.15), est: Math.round(est) };
+  return { ok: Math.abs(est - f.k) <= Math.max(10, f.k * 0.1), est: Math.round(est) };
 }
 
 /* ---------- training ---------- */

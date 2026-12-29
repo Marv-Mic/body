@@ -293,12 +293,12 @@ function pickFood(f, g) {
   open('portion', { food: f, unit: pc ? 'pc' : 'g', amt: String(pc ? r1(g / f.pc[0]) : r1(g)), meal: forMeal && stack.some(s => s.name === 'add') ? forMeal : mealNow(), pick });
 }
 const readForm = () => document.querySelectorAll('.sheet input[id],.sheet select[id]').forEach(i => F[i.id] = i.value);
-const READ = 'Read from your photo. Check each number against the label before you save.';
+const READ = 'Read from your photo. Check each number against the label before you save.', readNote = v => v.fixed ? `The photo lost a comma, so I set ${v.fixed.map(x => ({ p: 'protein to ' + v.p, c: 'carbs to ' + v.c, f: 'fat to ' + v.f })[x]).join(' and ')} to match the calories. Check it against the label.` : labelCheck(v).ok || labelCheck(v).miss ? READ : 'These numbers don\'t add up, so at least one was probably misread. Compare them with the label, or take the photo again.';
 /* The photos are done: fill in the food. Numbers always come from the label, the name from the online list if it has one, else from the pack. */
 function guided(p, old) {
   const g = F, k = g.pack || { n: '', brand: '', words: [] }, name = p && p.product_name, v = g.v || {};
   if (!g.v) { g.busy = false; drawSheet(); return toast('First the nutrition label'); }
-  stack.pop(); open('food', { ...(old ? { id: old.id, pc: old.pc ? old.pc[0] : '' } : {}), n: name || k.n || g.q, brand: name ? (p.brands || '').split(',')[0] : k.brand, words: k.words, code: g.code, k: v.k, p: v.p, c: v.c, f: v.f, fib: v.fib, guide: !g.pick, meal: mealNow(), note: READ + (old ? ' You already had this barcode, so saving updates it.' : name ? ' The name comes from the online list.' : k.n ? ' The name is a guess from the pack.' : '') });
+  stack.pop(); open('food', { ...(old ? { id: old.id, pc: old.pc ? old.pc[0] : '' } : {}), n: name || k.n || g.q, brand: name ? (p.brands || '').split(',')[0] : k.brand, words: k.words, code: g.code, k: v.k, p: v.p, c: v.c, f: v.f, fib: v.fib, guide: !g.pick, meal: mealNow(), note: readNote(v) + (old ? ' You already had this barcode, so saving updates it.' : name ? ' The name comes from the online list.' : k.n ? ' The name is a guess from the pack.' : '') });
 }
 const need = (c, t) => { if (!c) toast(t); return c; };
 
@@ -436,7 +436,7 @@ const App = {
   label(j) { const r = JSON.parse(j); if (r.error) return toast(r.error); const v = readLabel(r.words, r.angle || 0), t = stack[stack.length - 1];
     if (v.k == null && v.p == null && v.c == null) return toast('Couldn\'t read a nutrition table there. Get closer, fill the photo with the table and avoid glare.');
     if (t && t.name === 'guide') { F.v = v; drawSheet(); if (!F.pack) Bridge.front(); return; }
-    const f = { ...(t && t.name === 'food' ? F : { n: F.q || '', code: S.pending }), k: v.k, p: v.p, c: v.c, f: v.f, fib: v.fib, src: undefined, note: READ }; delete S.pending; if (t && t.name === 'food') stack.pop(); open('food', f); },
+    const f = { ...(t && t.name === 'food' ? F : { n: F.q || '', code: S.pending }), k: v.k, p: v.p, c: v.c, f: v.f, fib: v.fib, src: undefined, note: readNote(v) }; delete S.pending; if (t && t.name === 'food') stack.pop(); open('food', f); },
   scanned(code) { code = String(code).replace(/\D/g, ''); if (!code) return; const f = S.foods.find(x => x.code === code && !x.gone), t = stack[stack.length - 1];
     if (t && t.name === 'guide') { F.code = code; if (f) return guided({ product_name: f.n, brands: f.brand }, f); F.busy = true; drawSheet(); return Bridge.lookup(code); }
     if (f) return pickFood(f); S.pending = code; toast('New barcode, looking it up...'); Bridge.lookup(code); },
