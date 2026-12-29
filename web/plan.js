@@ -3,11 +3,12 @@
    That is why a plan it builds always passes its own check.
    Growth per weekly set follows the tiers in Pelland 2025 (4 sets for a first clear gain, then 6, 8.5 and 10.75 more for each next one), helping sets count half,
    and more than about 11 sets for a muscle in one workout add nothing that could be measured (Remmert 2025). Weekly limits are zone() in core.js. */
-const { weekFor, advice, wishes, aimSets, wayOut, whyEx, WHYWEEK, styleOf, hear, heard, planFrom, TIMES, GOALS, facts, dose, infoOf } = (() => {
+const { weekFor, advice, wishes, aimSets, wayOut, whyEx, WHYWEEK, styleOf, hear, heard, planFrom, TIMES, GOALS, facts, dose, infoOf, pairOk } = (() => {
 Object.assign(SRC, {
   session: ['Remmert 2025, sets per workout', 'https://sportrxiv.org/index.php/server/preprint/view/537'],
   rest: ['Singer 2024, rest between sets', 'https://www.frontiersin.org/articles/10.3389/fspor.2024.1429789/full'],
   time: ['Iversen 2021, training with little time', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772'],
+  superset: ['Supersets, review of 19 studies', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12011898/'],
   calf: ['Kinoshita 2023, standing or seated calf raise', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10753835'],
   squat: ['Kubo 2019, what squats grow', 'https://www.strongerbyscience.com/research-spotlight-squat-depth/'],
   fail: ['Robinson 2024, 55 studies', 'https://www.fau.edu/newsdesk/articles/muscle-growth-strength-study']
@@ -89,12 +90,12 @@ const TIMES = [30, 45, 60, 70, 90], GOALS = [['size', 'Bigger'], ['strong', 'Str
 function wishes(S, T = S.train) {
   const a = (S.profile || {}).aim, all = Object.keys(KIT), base = T.kit === 'body' ? [] : T.kit === 'home' ? S.home || ['db', 'bench'] : null, less = T.lack || [];
   const have = less.length ? (base || all).filter(k => !less.includes(k)) : base, up = (T.up || a && a.up || []).filter(m => LAND[m]), level = T.level === 'new' ? 'new' : 'some';
-  const C = { have, up, level, back: !!T.back, goal: T.goal || (a && a.look === 'strong' ? 'strong' : 'both'), mins: +T.mins || 60, days: +T.days || 3, style: T.style || (T.back && (+T.days || 3) <= 3 ? 'full' : null), no: T.no || [], must: (T.must || []).filter(n => EX[n]), skip: T.skip || [], less: T.less || [], build: !!a && a.phase === 'build', pace: PACE, known: {} };
+  const C = { have, up, level, back: !!T.back, goal: T.goal || (a && a.look === 'strong' ? 'strong' : 'both'), mins: +T.mins || 60, days: +T.days || 3, style: T.style || (T.back && (+T.days || 3) <= 3 ? 'full' : null), no: T.no || [], must: (T.must || []).filter(n => EX[n]), skip: T.skip || [], less: T.less || [], build: !!a && a.phase === 'build', ss: T.ss !== false && (level !== 'new' || !!T.back), pace: PACE, known: {} };
   for (const w of S.workouts.slice(-40)) for (const e of w.ex) C.known[e.n] = (C.known[e.n] || 0) + 1;
   C.z = Object.fromEntries(MUSCLES.filter(m => LAND[m]).map(m => [m, [1, 2, 3, 4, 5].map(d => zone({ m, sets: 0, direct: 0, days: d }, level))])); C.aim = Object.fromEntries(Object.keys(C.z).map(m => [m, C.less.includes(m) ? [C.z[m][1].mev, C.z[m][1].mev + 1] : aimSets(m, C)]));
   C.cards = {}; C.tab = MUSCLES.map(m => C.skip.includes(m) ? null : { k: WORTH[m] * (up.includes(m) ? 1.4 : C.less.includes(m) ? .5 : 1), z: C.z[m], aim: C.aim[m], up: up.includes(m) });
   C.base = BASE.filter(g => !C.skip.some(m => g.some(p => PATOF[m] === p)));
-  C.key = JSON.stringify([C.have, C.up, C.level, C.goal, C.mins, C.days, C.style, C.no, C.must, C.skip, C.less, C.build, C.back, C.pace, LIMITS, Object.keys(C.known).sort()]); return C;
+  C.key = JSON.stringify([C.have, C.up, C.level, C.goal, C.mins, C.days, C.style, C.no, C.must, C.skip, C.less, C.build, C.back, C.ss, C.pace, LIMITS, Object.keys(C.known).sort()]); return C;
 }
 /* The weekly sets to aim for: from enough to grow up to the best range, and inside the best range for what he wants to bring up. */
 function aimSets(m, { level, up, build }) {
@@ -110,10 +111,31 @@ function pool(C) {      // of each kind only his best few, those he already does
 /* Reps and rest. Heavy lifts go lower when strength counts; short sessions rest less on the small ones. */
 function dose(n, C) {
   const x0 = EX[n] || S0, x = x0.step && C.have && !(NEEDS[n] || []).length && !C.have.includes('db') && !C.have.includes('bar') ? { ...x0, lo: 10, hi: 20 } : x0, big = LOADED.test(n) && !/row|Romanian/i.test(n) && C.level !== 'new' && x.step, r = !big || C.goal === 'size' ? {} : C.goal === 'strong' ? { lo: 3, hi: 6 } : { lo: 5, hi: 8 }, lo = r.lo || x.lo, hi = r.hi || x.hi;
-  return { lo, hi, rest: big && C.goal === 'strong' ? 180 : C.mins <= 45 && !(big && C.goal !== 'size') ? x.m.length + x.h.length > 1 ? 90 : 60 : restFor(n, lo) };
+  return { lo, hi, rest: big && C.goal === 'strong' ? 180 : C.mins <= 45 && !(big && C.goal !== 'size') ? x.m.length + x.h.length > 1 && !smallOne(n) ? 90 : 60 : smallOne(n) ? 75 : restFor(n, lo) };
 }
 const TIER = [[4, 1 / 4], [10, 1 / 6], [18, 1 / 8.5], [29, 1 / 10.75], [99, 1 / 12.5]];
 const gain = s => { let g = 0, a = 0; for (const [b, k] of TIER) { if (s <= a) break; g += (Math.min(s, b) - a) * k; a = b; } return g; };
+
+/* Supersets: two small exercises for different muscles back to back, then one rest. It saves about a third of the time for the same gains, as long as they don't share a muscle.
+   Big lifts always get their own rest, and in a gym a pair holds at most one machine or station. */
+const station = n => (NEEDS[n] || []).filter(k => k !== 'db' && k !== 'bench'), smallOne = n => EX[n] && EX[n].m.length === 1 && infoOf(n).tire <= .4 && !LOADED.test(n) && !['row', 'push', 'no', 'squat', 'hinge'].includes(infoOf(n).pat);
+const CLASSIC = [['side', 'rear'], ['bi', 'tri'], ['ext', 'legcurl']];
+function pairOk(a, b) {
+  if (a === b || !smallOne(a) || !smallOne(b) || station(a).length && station(b).length) return false; const x = [...EX[a].m, ...EX[a].h]; return ![...EX[b].m, ...EX[b].h].some(m => x.includes(m));
+}
+const LIKES = {}, like = (a, b) => LIKES[a + '|' + b] ??= !pairOk(a, b) ? 0 : (CLASSIC.some(c => c.includes(infoOf(a).pat) && c.includes(infoOf(b).pat) && infoOf(a).pat !== infoOf(b).pat) ? 3 : 1) + (station(a).length || station(b).length ? 0 : .5);
+/* The best pairs in a workout, two at most, whatever order it is in. */
+function mates(w) {
+  const l = w.ex.filter(e => smallOne(e.n)).sort((a, b) => a.n < b.n ? -1 : 1), all = [], out = []; if (l.length < 2) return out;
+  for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const v = like(l[i].n, l[j].n), t = v && saved(l[i], l[j]); if (t > 0) all.push([l[i], l[j], v + t / 1000, t]); }
+  all.sort((a, b) => b[2] - a[2]); for (const p of all) if (out.length < 2 && !out.some(q => q.includes(p[0]) || q.includes(p[1]))) out.push(p); return out;
+}
+/* Puts each pair next to each other. The second one moves up, unless that would put it before a big lift. */
+function link(w) {
+  w.ex.forEach(e => delete e.ss); const L = w.ex;
+  for (const p of mates(w)) { let [a, b] = p; if (L.indexOf(a) > L.indexOf(b)) [a, b] = [b, a]; const i = L.indexOf(a), k = L.indexOf(b), big = L.slice(i + 1, k).some(e => !smallOne(e.n)); if (big) { L.splice(i, 1); L.splice(L.indexOf(b), 0, a); } else { L.splice(k, 1); L.splice(i + 1, 0, b); } a.ss = b.n; }
+  return w;
+}
 
 /* How good a week is for him, higher is better. Breaking a limit costs more than any set can bring in. A workout is boiled down first (day), then the week is added up (total),
    so trying a change to one workout doesn't mean counting the others again. */
@@ -130,7 +152,7 @@ function day(w, C) {
     if (c.m.length) { const p = per[c.m[0]]++, up = C.tab[c.m[0]] && C.tab[c.m[0]].up && c.m.length + c.h.length === 1; if (p) v -= p === 1 ? up ? 0 : .1 : .4; if (pats[c.pat]) v -= up ? .1 : .35; } v -= .08; pats[c.pat] = 1; tire += e.sets * c.tire; sets += e.sets; if (c.heavy) lifts[c.pat] = (lifts[c.pat] || 0) + Math.min(e.sets, 3) * c.heavy;
     if (e.sets > c.max) v -= .25 * (e.sets - c.max); if (!c.ok) v -= 2; v += .5 * (c.q - 1); if (c.dead) dead = 1; if (c.squat) squat = 1;
   }
-  const t = exact(w); v -= t * .008; if (t > C.mins) v -= 2 + .5 * (t - C.mins); if (tire > 13) v -= .08 * (tire - 13); if (sets > 24) v -= .08 * (sets - 24); if (w.ex.length > 7) v -= .2 * (w.ex.length - 7); if (dead && squat) v -= .15; if (w.ex.length < 3) v -= .7 * (3 - w.ex.length);
+  let t = exact(w); if (C.ss) for (const p of mates(w)) { t -= p[3] * PACE / 60; v -= .05 * Math.abs(p[0].sets - p[1].sets); } v -= t * .008; if (t > C.mins) v -= 2 + .5 * (t - C.mins); if (tire > 13) v -= .08 * (tire - 13); if (sets > 24) v -= .08 * (sets - 24); if (w.ex.length > 7) v -= .2 * (w.ex.length - 7); if (dead && squat) v -= .15; if (w.ex.length < 3) v -= .7 * (3 - w.ex.length);
   for (let m = 0; m < NM; m++) if (dir[m] > SESSION_MAX) v -= .6 * (dir[m] - SESSION_MAX);
   return { inn, dir, parts, lifts, names, v, t, pats };
 }
@@ -159,7 +181,7 @@ function rooms(R) {
 }
 /* Climbs from a week to a better one, one change at a time, always the best one, until no change is worth it. */
 function climb(R, C, least, big, short = []) {
-  R = copyWeek(R); const P = pool(C), room = rooms(R), keep = n => C.must.includes(n), D = R.map(w => day(w, C)), max = n => (C.cards[n] || card(n, C)).max, near = (a, b) => big && C.cards[a].ok && infoOf(a).pat === infoOf(b).pat && !(short.length && infoOf(a).own); let now = total(D, C); if (!R.some(w => w.k)) for (const m of short) room.forEach(s => s.add(m));      // his own week: what it lacks may go anywhere
+  R = copyWeek(R); if (C.ss) R.forEach(w => w.ex.forEach(e => delete e.ss)); const P = pool(C), room = rooms(R), keep = n => C.must.includes(n), D = R.map(w => day(w, C)), max = n => (C.cards[n] || card(n, C)).max, near = (a, b) => big && C.cards[a].ok && infoOf(a).pat === infoOf(b).pat && !(short.length && infoOf(a).own); let now = total(D, C); if (!R.some(w => w.k)) for (const m of short) room.forEach(s => s.add(m));      // his own week: what it lacks may go anywhere
   for (let turn = 0; turn < 150; turn++) {
     let best = least, act = null, at = 0;
     R.forEach((w, i) => {
@@ -199,7 +221,7 @@ function build(S, T = S.train) {
     }
     const full = climb(R, C, .012, 0), v = rate(full, C) - (styleOf(week) === 'mix' ? .4 : 0); if (v > top) { top = v; best = full; }
   }
-  best.forEach(w => { const s = KIND[w.k].seed; inOrder(w, C, s[w.i % s.length][0]); delete w.i; }); return copyWeek(BUILT[C.key] = best);
+  best.forEach(w => { const s = KIND[w.k].seed; inOrder(w, C, s[w.i % s.length][0]); if (C.ss) link(w); delete w.i; }); return copyWeek(BUILT[C.key] = best);
 }
 
 /* The plain facts about a week that fall short of his own limits. */
@@ -218,11 +240,12 @@ function facts(R, C) {
 }
 /* New big lifts go before the small ones, the rest of his order stays as it was. */
 function settle(w, was) { const big = e => HEAVY[infoOf(e.n).pat] || infoOf(e.n).pat === 'lunge'; for (const e of w.ex.filter(e => big(e) && !was.ex.some(q => q.n === e.n))) { const i = w.ex.indexOf(e), k = w.ex.findIndex(q => !big(q)); if (k >= 0 && k < i) { w.ex.splice(i, 1); w.ex.splice(k, 0, e); } } }
-const SAID = {}, lineup = R => JSON.stringify(R.map(w => [w.n, w.k, w.ex.map(e => [e.n, e.sets, e.lo, e.hi, e.rest])]));
+const SAID = {}, lineup = R => JSON.stringify(R.map(w => [w.n, w.k, w.ex.map(e => [e.n, e.sets, e.lo, e.hi, e.rest, e.ss])]));
 /* The check of a week: issues are what the coach can fix (with the fixed week), trades are what his time, days or kit rule out. */
 function advice(S, R = routine(S.train)) {
   const C = wishes(S), key = C.key + lineup(R); if (SAID[key]) return SAID[key]; const F = facts(R, C); if (!F.length || !R.some(w => w.ex.length)) return SAID[key] = { issues: [], trades: [], fix: null, C, empty: !R.some(w => w.ex.length) };
   let N = climb(R, C, .02, .08, F.filter(f => f.k === 'low').map(f => f.m)); N.forEach((w, i) => settle(w, R[i])); if (F.some(f => f.k === 'order')) N.forEach((w, i) => { if (F.some(f => f.id.startsWith('order' + i))) inOrder(w, C); });
+  if (C.ss) N = N.map((w, i) => { const bare = q => q.ex.map(e => [e.n, e.sets, e.lo, e.hi].join()).join('|'); return bare(w) !== bare(R[i]) || F.some(f => f.id === 'long' + i) ? link(w) : copyWeek([R[i]])[0]; });
   const left = new Set(facts(N, C).map(f => f.id)), issues = F.filter(f => !left.has(f.id)), bad = facts(N, C).some(f => !['low', 'focus'].includes(f.k) && !F.some(g => g.id === f.id)); const real = issues.length && !bad;
   return SAID[key] = { issues: real ? issues : [], trades: real ? facts(N, C) : F, fix: real ? { R: N, changes: changes(R, N) } : null, C };
 }
@@ -233,6 +256,7 @@ function changes(A, B) {
     for (const g of gone) { const k = come.findIndex(c => (EX[c.n] || S0).m[0] === (EX[g.n] || S0).m[0]); if (k >= 0) { const c = come.splice(k, 1)[0]; out.push(`${c.n} instead of ${g.n.toLowerCase()}, ${c.sets} sets`); } else out.push(`Take out ${g.n.toLowerCase()}`); }
     for (const c of come) out.push(`Add ${c.n.toLowerCase()}, ${c.sets} sets`); for (const e of n) { const q = o.find(q => q.n === e.n); if (q && q.sets !== e.sets) out.push(`${e.n}: ${e.sets} sets instead of ${q.sets}`); }
     if (!gone.length && n.filter(e => o.some(q => q.n === e.n)).map(e => e.n).join() !== o.map(e => e.n).join()) out.push('Heavy lifts moved to the front');
+    n.forEach((e, j) => { if (linked(n, j) && !o.some((q, k) => linked(o, k) && [q.n, q.ss].sort().join() === [e.n, e.ss].sort().join())) out.push(`${e.n} and ${e.ss.toLowerCase()} as a superset, to save time`); });
     return out.length ? [{ n: w.n, l: out, was: minutes(w), now: minutes(B[i]) }] : [];
   });
 }
@@ -255,18 +279,19 @@ function whyEx(n, k, C) {
    "I love deadlifts but I hate lunges and my shoulder hurts, want bigger arms": pulled apart into wishes, no AI. */
 const LIFTWORDS = [['front squats?', 'Front squat'], ['(?:bulgarians?|split squats?)', 'Bulgarian split squat|Split squat'], ['hack squats?', 'Hack squat'], ['goblets?(?: squats?)?', 'Goblet squat'], ['squats?|squatting', 'Barbell squat|Leg press|Hack squat|Goblet squat|Body-weight squat', /squat/i], ['leg press(?:es)?', 'Leg press'], ['lunges?', 'Lunge', /^(Lunge|Split squat|Bulgarian|Step-up)/], ['step ?ups?', 'Step-up'], ['leg extensions?', 'Leg extension'],
   ['(?:rdls?|romanian(?: deadlifts?)?)', 'Romanian deadlift|Dumbbell Romanian deadlift'], ['sumo(?: deadlifts?)?', 'Sumo deadlift'], ['dead ?lifts?|deadlifting', 'Deadlift|Romanian deadlift|Dumbbell Romanian deadlift', /^(Deadlift|Sumo)/], ['hip thrusts?', 'Hip thrust'], ['(?:leg|hamstring) curls?', 'Leg curl|Sliding leg curl'], ['calf raises?', 'Calf raise|Single-leg calf raise', /calf raise/i],
-  ['incline(?: bench| press| dumbbell)*', 'Incline dumbbell press|Incline bench press', /^Incline/], ['dumbbell (?:bench|press)(?: press)?', 'Dumbbell bench press'], ['bench(?:ing)?(?: press(?:es)?)?', 'Bench press|Dumbbell bench press', /bench press/i], ['push ?ups?|press ?ups?', 'Push-up', /push-up/i], ['dips?', 'Dip'], ['fl(?:y|ies|yes)', 'Cable fly|Pec deck', /fly|Pec/],
+  ['incline(?: bench| press| dumbbell)*', 'Incline dumbbell press|Incline bench press', /^Incline/], ['dumbbell (?:bench|press)(?: press)?', 'Dumbbell bench press'], ['bench(?:ing)?(?: press(?:es)?)?', 'Bench press|Dumbbell bench press', /bench press/i], ['push ?ups?|press ?ups?', 'Push-up', /push-up/i], ['dips?', 'Dip'], ['(?:rear|reverse)(?: delts?)? (?:fl(?:y|ies|yes)|raises?)', 'Rear delt fly'], ['fl(?:y|ies|yes)', 'Cable fly|Pec deck', /fly|Pec/],
   ['(?:overhead|shoulder|military) press(?:es)?|ohp', 'Overhead press|Dumbbell shoulder press', /(Overhead press|shoulder press|Arnold)/], ['(?:lat(?:eral)?|side) raises?', 'Lateral raise', /lateral raise/i], ['face pulls?', 'Face pull'], ['pull ?ups?', 'Pull-up'], ['chin ?ups?', 'Chin-up'], ['(?:lat )?pull ?downs?', 'Lat pulldown'], ['(?:barbell|bent ?over) rows?', 'Barbell row'], ['rows?|rowing', 'Seated cable row|Chest-supported row|One-arm dumbbell row|Barbell row|Table row', / row$/],
   ['hammer curls?', 'Hammer curl'], ['(?:bicep |biceps |barbell |dumbbell )?curls?', 'Dumbbell curl|Barbell curl', /^(Dumbbell|Barbell|Cable|Hammer|Preacher) curl/], ['skull ?crushers?', 'Skull crusher'], ['push ?downs?', 'Cable pushdown'], ['ab wheel', 'Ab wheel']].map(([r, l, f]) => [new RegExp(`\\b(?:${r})\\b`), l.split('|'), f]);
 const BODYWORDS = [['rear delts?', ['rear']], ['(?:side delts?|shoulders?|delts?)', ['side']], ['front delts?', ['front']], ['chest|pecs?', ['chest']], ['back|lats?', ['back']], ['arms?', ['biceps', 'triceps']], ['biceps?', ['biceps']], ['triceps?', ['triceps']], ['legs?|thighs?', ['quads', 'hamstrings']], ['quads?', ['quads']], ['hamstrings?|hams?', ['hamstrings']], ['glutes?|bum|butt', ['glutes']], ['calf|calves', ['calves']], ['abs?|core|six ?pack|stomach', ['core']]].map(([r, m]) => [new RegExp(`\\b(?:${r})\\b`), m]);
 const KITWORDS = [['barbells?', 'bar'], ['(?:squat )?rack', 'rack'], ['bench', 'bench'], ['dumbbells?', 'db'], ['pull ?up bar', 'pull'], ['dip bars?', 'dip'], ['cables?(?: machine)?', 'cable'], ['kettlebells?', 'kb'], ['ab wheel', 'wheel'], ['leg press(?: machine)?', 'legpress'], ['leg (?:curl|extension)(?: machine)?', 'legs'], ['machines?', 'machine']].map(([r, k]) => [new RegExp(`\\b(?:${r})\\b`), k]);
 const SORE = { shoulder: [/^(Overhead press|Dumbbell shoulder|Machine shoulder|Dip$|Bench press|Incline bench|Pike|Dumbbell pullover|Arnold)/, 'shoulder'], knee: [/^(Lunge|Leg extension|Split squat|Bulgarian|Step-up|Front squat|Hack)/, 'knee'], back: [/^(Deadlift|Sumo|Barbell row|Barbell squat|Front squat|Romanian|Dumbbell Romanian|Overhead press|T-bar|Kettlebell)/, 'lower back'], elbow: [/^(Skull|Overhead triceps|Chin-up|Close-grip|Barbell curl|Dip$)/, 'elbow'], wrist: [/^(Barbell curl|Front squat|Push-up|Close-grip|Bench press)/, 'wrist'] };
 function hear(text) {
-  const o = { must: [], no: [], up: [], skip: [], less: [], lack: [], sore: [], said: [], mins: null, days: null, goal: null, style: null }, add = (k, l) => l.forEach(x => { if (!o[k].includes(x)) o[k].push(x); }); let s = ' ' + plain(text || '').replace(/[’']/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const o = { must: [], no: [], up: [], skip: [], less: [], lack: [], sore: [], said: [], mins: null, days: null, goal: null, style: null, ss: null }, add = (k, l) => l.forEach(x => { if (!o[k].includes(x)) o[k].push(x); }); let s = ' ' + plain(text || '').replace(/[’']/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ') + ' ';
   const num = { one: 1, two: 2, twice: 2, three: 3, four: 4, five: 5, six: 6 }, N = x => num[x] || +x; let m;
   if (m = /\b(\d{2,3}) ?(?:minutes?|mins?)\b/.exec(s)) o.mins = clamp(+m[1], 20, 120); else if (/\bhour and a half\b/.test(s)) o.mins = 90; else if (/\b(?:an|one|1) hour\b/.test(s)) o.mins = 60; else if (/\bhalf an hour\b/.test(s)) o.mins = 30;
   if (m = /\b(\d|one|two|three|four|five|six) (?:days?|times|workouts?|sessions?)\b|\b(twice)\b/.exec(s)) o.days = clamp(N(m[1] || m[2]), 1, 6);
   if (/\bfull body\b/.test(s)) o.style = 'full'; else if (/\bupper(?: and)? lower\b/.test(s)) o.style = 'ul'; else if (/\bpush(?: and)? pull\b|\bppl\b/.test(s)) o.style = 'ppl'; s = s.replace(/\bfull body\b|\bupper(?: and)? lower(?: body)?\b|\bpush(?: and)? pull(?: and)?(?: legs?)?\b/g, ' ');
+  if (/\bsuper ?sets?\b|\bsupersett\w*/.test(s)) { o.ss = !/\b(no|not|dont|hate|avoid|without|skip|never)\b[^.,;]{0,25}\bsuper ?set/.test(s); s = s.replace(/\b(?:(?:no|avoid|without|skip) )?super ?set(?:s|ted|ting)?\b/g, ' '); }
   const str = /\b(stronger|strength)\b/.test(s), size = /\b(bigger|size|muscles?|mass|hypertrophy)\b/.test(s); if (str || size) o.goal = str && size ? 'both' : str ? 'strong' : /\b(bigger|more|grow)\b[^.,]*\b(chest|back|arms?|legs?|shoulders?|biceps?|triceps?|glutes?|calves|quads?|abs)\b/.test(s) ? null : 'size';
   const parts = s.split(/[.,;!?\n]| but | because | also | except | (?=(?:and )?(?:i|id|im) (?:really |also |just |still )?(?:want|love|like|hate|dont|do not|cant|cannot|need|enjoy|prefer|have|am|would))| (?=(?:and )?my (?:\w+ ){1,2}(?:hurts?|is|are|feels?|gets?))| and (?=(?:no|not|dont|avoid|skip|more|bigger|without|keep|want|focus|less|please)\b)/);
   for (let c of parts) {
@@ -283,12 +308,12 @@ function heard(o) {
   const l = [], names = k => o[k].map(x => x.split('|')[0].toLowerCase()), few = a => a.length > 4 ? listOf(a.slice(0, 3)) + ` and ${a.length - 3} more` : listOf(a);
   if (o.must.length) l.push(`Keep ${few(names('must'))}`); if (o.sore.length) l.push(`Go easy on your ${listOf(o.sore)}`); if (o.said.length) l.push(`Leave out ${few(o.said)}`);
   if (o.up.length) l.push(`More for ${listOf(o.up.map(mname))}`); if (o.skip.length) l.push(`Nothing for ${listOf(o.skip.map(mname))}`); if (o.less.length) l.push(`Less for ${listOf(o.less.map(mname))}`); if (o.lack.length) l.push(`Without: ${listOf(o.lack.map(k => KIT[k].toLowerCase()))}`);
-  if (o.mins) l.push(`${o.mins} minutes at most`); if (o.days) l.push(`${o.days} days a week`); if (o.goal) l.push({ both: 'Size and strength', size: 'Size first', strong: 'Strength first' }[o.goal]); if (o.style) l.push({ full: 'Full body', ul: 'Upper and lower', ppl: 'Push, pull, legs' }[o.style]); return l;
+  if (o.mins) l.push(`${o.mins} minutes at most`); if (o.days) l.push(`${o.days} days a week`); if (o.goal) l.push({ both: 'Size and strength', size: 'Size first', strong: 'Strength first' }[o.goal]); if (o.ss != null) l.push(o.ss ? 'Supersets where they fit' : 'No supersets'); if (o.style) l.push({ full: 'Full body', ul: 'Upper and lower', ppl: 'Push, pull, legs' }[o.style]); return l;
 }
 /* The form and his words together. His words win. */
 function planFrom(S, f) {
-  const o = hear(f.note), T = { days: o.days || +f.days, mins: o.mins || +f.mins, kit: f.kit, level: f.level === 'some' ? 'some' : 'new', ...(f.level === 'back' ? { back: 1 } : {}), goal: o.goal || f.goal, up: o.up.length ? o.up : [...(f.up || [])], note: f.note || '' }; for (const k of ['no', 'skip', 'less', 'lack']) if (o[k].length) T[k] = o[k]; if (o.style) T.style = o.style;
+  const o = hear(f.note), T = { days: o.days || +f.days, mins: o.mins || +f.mins, kit: f.kit, level: f.level === 'some' ? 'some' : 'new', ...(f.level === 'back' ? { back: 1 } : {}), goal: o.goal || f.goal, up: o.up.length ? o.up : [...(f.up || [])], note: f.note || '' }; for (const k of ['no', 'skip', 'less', 'lack']) if (o[k].length) T[k] = o[k]; if (o.style) T.style = o.style; if (o.ss === false) T.ss = false;
   const S2 = f.kit === 'home' ? { ...S, home: f.have } : S, C = wishes(S2, T); T.must = o.must.map(l => l.split('|').find(n => usable(n, C))).filter(Boolean); if (!T.must.length) delete T.must; return T;
 }
-return { weekFor: build, advice, wishes, aimSets, wayOut, whyEx, WHYWEEK, styleOf, hear, heard, planFrom, TIMES, GOALS, facts, dose, infoOf };
+return { weekFor: build, advice, wishes, aimSets, wayOut, whyEx, WHYWEEK, styleOf, hear, heard, planFrom, TIMES, GOALS, facts, dose, infoOf, pairOk };
 })();

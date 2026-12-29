@@ -404,7 +404,8 @@ const steady = (S, today) => { if (easing(S)) return false; const l = S.workouts
 function atPlace(S, ex) {
   if (easing(S)) ex = ex.map(e => ({ ...e, sets: Math.min(2, e.sets) }));
   const have = S.place === 'home' ? S.home : null, taken = ex.filter(e => canDo(e.n, have)).map(e => e.n);
-  return ex.map(e => { if (canDo(e.n, have)) return e; const n = swapFor(S, e.n, have, taken); if (!n) return { ...e, miss: true }; taken.push(n); return { n, sets: e.sets, rest: e.rest, from: e.n }; });
+  const out = ex.map(e => { if (canDo(e.n, have)) return e; const n = swapFor(S, e.n, have, taken); if (!n) return { ...e, miss: true }; taken.push(n); return { n, sets: e.sets, rest: e.rest, from: e.n }; });
+  return out.map((e, j) => { if (!linked(ex, j) || e.n === ex[j].n && out[j + 1].n === ex[j].ss) return e; const { ss, ...o } = e; return !e.miss && !out[j + 1].miss && pairOk(e.n, out[j + 1].n) ? { ...o, ss: out[j + 1].n } : o; });      // a swapped exercise stays in its pair when that still works
 }
 /* The week's workouts: the plan he keeps, or for older plans one built on the spot. The building is in plan.js. */
 function routine(T) { return T.custom || weekFor({ workouts: [], home: T.kit === 'home' ? HOME : null, profile: null }, T); }
@@ -434,8 +435,16 @@ let PACE = 1, HOME = null;
 const exact = w => {
   if (!w.ex.length) return 0; let t = 180; const warm = {};
   for (const e of w.ex) { const x = EX[e.n] || S0, n = Array.isArray(e.sets) ? e.sets.length : e.sets, lo = e.lo || x.lo, hi = e.hi || x.hi; t += n * ((lo + hi) * 2 + 15) + (n - 1) * (e.rest || restFor(e.n, lo)) + 75; if (x.step && x.m.length + x.h.length > 1 && !warm[x.m[0]]) { t += 120; x.m.forEach(m => warm[m] = 1); } }
-  return t * PACE / 60;
+  w.ex.forEach((e, j) => { if (linked(w.ex, j)) t -= saved(e, w.ex[j + 1]); }); return t * PACE / 60;
 };
+/* Supersets: e.ss names the exercise right after it. If the two are no longer next to each other, or renamed, the pair simply ends. */
+const linked = (ex, j) => !!(ex[j] && ex[j].ss && ex[j + 1] && ex[j + 1].n === ex[j].ss && !linked(ex, j - 1)), mateOf = (ex, j) => linked(ex, j) ? j + 1 : linked(ex, j - 1) ? j - 1 : -1;
+const ssTxt = (ex, j) => { const k = mateOf(ex, j); return k < 0 ? '' : `, superset with ${ex[k].n.toLowerCase()}`; };
+/* Seconds saved: one shared rest instead of two, against 10 to change over each round. */
+function saved(a, b) {
+  const n = e => Array.isArray(e.sets) ? e.sets.length : e.sets, r = e => e.rest || restFor(e.n, e.lo || (EX[e.n] || S0).lo), x = n(a), y = n(b); if (!x || !y) return 0;
+  return Math.max(0, (x - 1) * r(a) + (y - 1) * r(b) - (Math.max(x, y) - 1) * Math.max(r(a), r(b)) - 10 * Math.min(x, y) + 30);
+}
 const minutes = w => Math.round(exact(w) / 5) * 5;
 function paceOf(S) {      // quick test logs and forgotten timers are left out
   const was = PACE; PACE = 1; const l = S.workouts.slice(-12).filter(w => w.mins >= 20 && w.ex.length > 2 && !w.ex.some(e => e.min || !e.sets)).map(w => w.mins / exact(w)).filter(r => r > 0.6 && r < 1.7).sort((a, b) => a - b); PACE = was;
