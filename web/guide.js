@@ -28,7 +28,8 @@ function tapeFat(p, z) {
 function sizeAt(S, k, today) { const l = sizesOf(S, k).filter(x => x.d <= today); return l[l.length - 1]; }
 function bodyNow(S, today) {
   const p = S.profile, a = p.aim, w = sizeAt(S, 'waist', today), g = k => (sizeAt(S, k, today) || {}).v, kg = currentWeight(S, today), tape = w && tapeFat(p, { waist: w.v, neck: g('neck'), hips: g('hips') });
-  const bf = tape != null ? tape : a && a.mirror ? +a.mirror + (p.sex === 'f' ? 8 : 0) : null, sh = g('shoulders');
+  const m0 = a && a.mirror ? +a.mirror + (p.sex === 'f' ? 8 : 0) : null, kg0 = a && a.mkg || kg;      // no tape: the mirror, moved along with his weight, about 80% of a change being fat
+  const bf = tape != null ? tape : m0 == null ? null : clamp((kg0 * m0 / 100 + 0.8 * (kg - kg0)) / kg * 100, 4, 60), sh = g('shoulders');
   return { kg, bf, pm: 4, how: tape != null ? 'tape' : bf != null ? 'mirror' : null, d: tape != null ? w.d : a && a.d, lean: bf == null ? null : kg * (1 - bf / 100), ffmi: bf == null ? null : kg * (1 - bf / 100) / (p.height / 100) ** 2, swr: sh && w ? sh / w.v : null };
 }
 /* Which phase fits, from how lean he is now. */
@@ -51,7 +52,7 @@ function nextPhase(S, today) {
     if (w >= 16) return { to: 'hold', why: `You have been eating less for ${Math.floor(w)} weeks. Two weeks at normal calories makes the next stretch easier to keep up.` };
   }
   if (a.phase === 'hold') {
-    const recomp = a.recomp && w < 12; if (w < 2 || recomp || !fresh) return null; const to = pickPhase({ ...S, profile: { ...S.profile, aim: { ...a, first: null, off: 'no', years: a.years === 'new' ? 'some' : a.years } } }, b.bf);
+    const recomp = a.recomp && w < 12; if (w < 2 || recomp || !fresh && w < 3 || b.bf == null) return null; const to = pickPhase({ ...S, profile: { ...S.profile, aim: { ...a, first: null, off: 'no', years: a.years === 'new' ? 'some' : a.years } } }, b.bf);
     return { to, why: to === 'lean' ? `At about ${Math.round(b.bf)}% body fat there is still some to lose before building pays off.` : `At about ${Math.round(b.bf)}% body fat you are lean enough to build. A small surplus gives most of the muscle with little fat.` };
   }
   if (a.phase === 'build' && fresh && w >= 8 && b.bf > L.turn) return { to: 'lean', why: `You gained ${r1(Math.max(0, b.kg - a.kg))} kg and your tape now says about ${Math.round(b.bf)}% body fat. A shorter lean phase shows the muscle you built.` };
@@ -80,48 +81,61 @@ function signals(S, today) {
   if (L.length < 2) put('lifts', 'Strength', 'none', 'Needs 3 sessions of at least 2 lifts'); else { const m = L[Math.floor(L.length / 2)].up; put('lifts', 'Strength', m >= (ph === 'build' ? 0.5 : -2) ? 'ok' : 'watch', `${m > 0 ? '+' : ''}${r1(m)}% on your typical lift in 6 weeks`, { m, worst: L[0] }); }
   const first = S.workouts.reduce((q, x) => x.d < q ? x.d : q, today), days = S.train ? routine(S.train).length : 0, span = Math.min(28, dayNo(today) - dayNo(first)), did = S.workouts.filter(x => x.d >= from && x.d < today).length, last = S.workouts.reduce((q, x) => x.d > q ? x.d : q, '');
   if (!S.train || !S.workouts.length || span < 7) put('train', 'Training', 'none', S.train ? 'Starts counting after your first week' : 'No plan yet'); else { const want = Math.round(days * span / 7); put('train', 'Training', did >= want * 0.75 ? 'ok' : 'watch', `${did} of ${want} planned workouts in ${Math.round(span / 7)} weeks`, { did, want, share: did / want, gap: dayNo(today) - dayNo(last), days }); }
-  const D = fullDays(S, addDays(today, -14), addDays(today, -1)); if (D.length < 4) put('food', 'Protein', 'none', `${D.length} full food ${D.length === 1 ? 'day' : 'days'} in 2 weeks, needs 4`, { n: D.length }); else { const p = avg(D, d => d.p); put('food', 'Protein', p >= plan.p * 0.9 ? 'ok' : 'watch', `${Math.round(p)} g a day, target ${plan.p} g`, { p, n: D.length }); }
+  const D = fullDays(S, addDays(today, -14), addDays(today, -1)); if (D.length < 4) put('food', 'Protein', 'none', `${D.length} full food ${D.length === 1 ? 'day' : 'days'} in 2 weeks, needs 4`); else { const p = avg(D, d => d.p); put('food', 'Protein', p >= plan.p * 0.9 ? 'ok' : 'watch', `${Math.round(p)} g a day, target ${plan.p} g`, { p }); }
   return out;
 }
 const sayDay = d => new Date(dayNo(d) * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
 /* The one thing to do now. The first that applies wins: safety, then missing facts, then habits, then fine-tuning. */
-function nextStep(S, today) {
+function* steps(S, today) {
   const a = S.profile.aim, L = lookOf(S), s = signals(S, today), b = bodyNow(S, today), plan = planFor(S, today), ph = a.phase, step = (k, t, why, act, x = {}) => ({ k, t, why, act, ...x }), slower = { fast: 'normal', normal: 'slow' }[S.profile.pace], w = weeksIn(S, today);
-  if (ph === 'lean' && bmi(S.profile, b.kg) < 19) return step('thin', 'Stop leaning out', 'Your weight is already low for your height. Losing more would mostly cost muscle.', ['Switch to building', 'phase', 'build']);
-  if (ph === 'lean' && s.weight.pc < -1.05) return step('fast', 'Eat up to your full target', `You are losing ${Math.abs(r1(s.weight.pc))}% of your weight a week. Above about 1% you risk losing muscle too.`, slower && ['Slow it down', 'gpace', slower], { src: 'gap' });
-  if (b.bf == null || b.how === 'mirror' && a.phase !== 'hold') { if (dayNo(today) - dayNo(a.d) < 1 || b.bf == null || !sizeAt(S, 'waist', today)) return step('tape', 'Measure your waist and neck', 'The scales can\'t tell fat from muscle, the tape can. Two minutes now makes everything after this more accurate.', ['Measure now', 'size', today], { src: 'navy' }); }
-  if (S.train && s.train.gap >= 10) { const r = s.train.gap > 21; return step('back', 'Do one short session', `Your last one was ${s.train.gap} days ago. ${r ? 'Your weights start about 10% lighter by themselves, and what you lost comes back faster than it took to build.' : 'You have lost next to nothing yet. Two sets of the big lifts is enough to get going.'}`, ['Open training', 'tab', 'train'], { src: 'back' }); }
-  if (S.train && s.train.is === 'watch' && s.train.share < 0.65 && s.train.want >= 6) { const real = Math.max(2, Math.round(s.train.did / s.train.want * s.train.days)); if (real < s.train.days) return step('days', `Switch to ${real} workouts a week`, `Your plan has ${s.train.days} and you managed about ${real}. ${real} full sessions you really do beat ${s.train.days} you half do, and every muscle still gets its turn.`, ['Change my plan', 'plan', ''], { src: 'acsm', later: 1 }); }
-  if (ph === 'lean' && s.lifts.is === 'watch' && slower) return step('drop', 'Lose weight a bit slower', `Your typical lift is down ${Math.abs(r1(s.lifts.m))}% in 6 weeks. Holding your strength is the best sign you're losing fat and not muscle.`, ['Slow it down', 'gpace', slower], { src: 'gap', later: 1 });
-  if (ph === 'build' && s.waist.is === 'watch' && s.waist.dk > 0) return step('waist', 'Eat a little less', `Your waist grew ${s.waist.dw} cm while you gained ${r1(s.waist.dk)} kg, so a good part of it is fat. Muscle won't come faster from more food.`, slower ? ['Lower my calories', 'gpace', slower] : ['Lean out instead', 'phase', 'lean'], { src: 'surplus', later: 1 });
-  const n = nextPhase(S, today), wait = a.later && dayNo(today) < dayNo(a.later); if (n && !wait) return step('phase', n.to === ph ? 'Carry on' : `Time to ${PHASE[n.to].n.toLowerCase()}`, n.why, [`Start: ${PHASE[n.to].n.toLowerCase()}`, 'phase', n.to], { rule: true, later: 1 });
-  if (s.food.is === 'none' && w >= 1) return step('log', 'Log four full days of food', 'Without them I\'m guessing your calories from a formula, and that can be a few hundred off.', ['Add food', 'tab', 'today']);
-  if (s.food.is === 'watch') return step('protein', `Eat ${r5(plan.p - s.food.p)} g more protein a day`, `You average ${Math.round(s.food.p)} g and ${plan.p} g suits this phase. ${ph === 'lean' ? 'It protects your muscle while you eat less.' : 'It is what new muscle is made from.'}`, ['See what fits', 'tab', 'macros'], { src: ph === 'lean' ? 'deficit' : 'morton' });
-  if (s.weight.is === 'watch' && w >= 3) { const lo = ph === 'lean'; if (ph !== 'hold') return step('stuck', lo ? 'Give it one honest week' : s.weight.pc < 0.03 ? 'Eat your full target every day' : 'Ease off the extra food', lo ? `Your weight moved ${s.weight.t.split(',')[0]}. Log everything for 7 days, oils and drinks too. If it still doesn't move, your target goes down by itself at the next check.` : s.weight.pc < 0.03 ? 'Your weight isn\'t going up, and muscle grows better with a small surplus. Your target rises by itself at the next check.' : `You gain ${r1(b.kg * s.weight.pc / 100)} kg a week. Faster than this mostly adds fat, so your target comes down at the next check.`, ['Open today', 'tab', 'today'], { src: lo ? 'gap' : 'surplus' }); }
+  if (ph === 'lean' && bmi(S.profile, b.kg) < 19) yield step('thin', 'Stop leaning out', 'Your weight is already low for your height. Losing more would mostly cost muscle.', ['Switch to building', 'phase', 'build']);
+  if (ph === 'lean' && s.weight.pc < -1.05) yield step('fast', 'Eat up to your full target', `You are losing ${Math.abs(r1(s.weight.pc))}% of your weight a week. Above about 1% you risk losing muscle too.`, slower && ['Slow it down', 'gpace', slower], { src: 'gap' });
+  if (S.train && a.off !== 'no' && !S.workouts.some(x => x.d >= a.d)) yield step('first', 'Do your first session back', `I start you with ${a.off === 'long' ? 'half' : 'about two thirds of'} the sets in your plan. Pick weights that feel easy. Muscle you had before comes back much faster than it took to build, so there is no need to rush and get sore.`, ['Open training', 'tab', 'train'], { src: 'back' });
+  if (b.bf == null || b.how === 'mirror') { if (b.bf == null || dayNo(today) - dayNo(a.d) < 14) yield step('tape', 'Measure your waist and neck', 'The scales can\'t tell fat from muscle, the tape can. Two minutes now makes everything after this more accurate.', ['Measure now', 'size', today], { src: 'navy', later: 1 }); }
+  if (S.train && s.train.gap >= 10) { const r = s.train.gap > 21; yield step('back', 'Do one short session', `Your last one was ${s.train.gap} days ago. ${r ? 'Your weights start about 10% lighter by themselves, and what you lost comes back faster than it took to build.' : 'You have lost next to nothing yet. Two sets of the big lifts is enough to get going.'}`, ['Open training', 'tab', 'train'], { src: 'back' }); }
+  if (S.train && s.train.is === 'watch' && s.train.share < 0.65 && s.train.want >= 6) { const real = Math.max(2, Math.round(s.train.did / s.train.want * s.train.days)); if (real < s.train.days) yield step('days', `Switch to ${real} workouts a week`, `Your plan has ${s.train.days} and you managed about ${real}. ${real} full sessions you really do beat ${s.train.days} you half do, and every muscle still gets its turn.`, ['Change my plan', 'plan', ''], { src: 'acsm', later: 1 }); }
+  if (ph === 'lean' && s.lifts.is === 'watch' && slower) yield step('drop', 'Lose weight a bit slower', `Your typical lift is down ${Math.abs(r1(s.lifts.m))}% in 6 weeks. Holding your strength is the best sign you're losing fat and not muscle.`, ['Slow it down', 'gpace', slower], { src: 'gap', later: 1 });
+  if (ph === 'build' && s.waist.is === 'watch' && s.waist.dk > 0 && (slower || b.bf > L.bf[1])) yield step('waist', 'Eat a little less', `Your waist grew ${s.waist.dw} cm while you gained ${r1(s.waist.dk)} kg, so a good part of it is fat. Muscle won't come faster from more food.`, slower ? ['Lower my calories', 'gpace', slower] : ['Lean out instead', 'phase', 'lean'], { src: 'surplus', later: 1 });
+  const n = nextPhase(S, today); if (n) yield step('phase', n.to === ph ? 'Carry on' : `Time to ${PHASE[n.to].n.toLowerCase()}`, n.why, [`Start: ${PHASE[n.to].n.toLowerCase()}`, 'phase', n.to], { rule: true, later: 1 });
+  if (s.food.is === 'none' && w >= 1) yield step('log', 'Log four full days of food', 'Without them I\'m guessing your calories from a formula, and that can be a few hundred off.', ['Add food', 'tab', 'today'], { later: 1 });
+  if (s.food.is === 'watch') yield step('protein', `Eat ${r5(plan.p - s.food.p)} g more protein a day`, `You average ${Math.round(s.food.p)} g and ${plan.p} g suits this phase. ${ph === 'lean' ? 'It protects your muscle while you eat less.' : 'It is what new muscle is made from.'}`, ['See what fits', 'tab', 'macros'], { src: ph === 'lean' ? 'deficit' : 'morton', later: 1 });
+  if (s.weight.is === 'watch' && w >= 3) { const lo = ph === 'lean'; if (ph !== 'hold') yield step('stuck', lo ? 'Give it one honest week' : s.weight.pc < 0.03 ? 'Eat your full target every day' : 'Ease off the extra food', lo ? `Your weight moved ${s.weight.t.split(',')[0]}. Log everything for 7 days, oils and drinks too. If it still doesn't move, your target goes down by itself at the next check.` : s.weight.pc < 0.03 ? 'Your weight isn\'t going up, and muscle grows better with a small surplus. Your target rises by itself at the next check.' : `You gain ${r1(b.kg * s.weight.pc / 100)} kg a week. Faster than this mostly adds fat, so your target comes down at the next check.`, ['Open today', 'tab', 'today'], { src: lo ? 'gap' : 'surplus', later: 1 }); }
   if (S.train && rampOf(S, today) === 1 && !(a.added && dayNo(today) - dayNo(a.added) < 14)) {
     const R = routine(S.train), v = planVolume(R), l = a.up.map(m => ({ m, has: v.find(x => x.m === m).direct, t: setsFor(S, m, today) })).filter(x => x.t && x.has < x.t[0]).sort((p, q) => p.has / p.t[0] - q.has / q.t[0])[0];
-    if (l) { const add = Math.min(4, l.t[0] - l.has); return step('sets', `Add ${add} sets for ${mname(l.m)}`, `You want to bring them up. Your plan has ${l.has} sets a week, and ${l.t[0]} to ${l.t[1]} is where muscles you focus on grow best. A few at a time, so you can recover.`, ['Add them to my plan', 'addsets', l.m + ':' + add], { src: 'sets', later: 1 }); }
+    if (l) {
+      const add = Math.min(4, l.t[0] - l.has), T = JSON.parse(JSON.stringify({ ...S.train, custom: R })), got = addSets({ ...S, train: T }, l.m, add), v2 = planVolume(T.custom), now = v2.find(x => x.m === l.m).direct - l.has, less = v.filter(x => x.m !== l.m && (v2.find(q => q.m === x.m) || { direct: 0 }).direct < x.direct).map(x => mname(x.m));
+      if (now >= 1) yield step('sets', `Add ${now} ${now === 1 ? 'set' : 'sets'} for ${mname(l.m)}`, `You want to bring them up. Your plan has ${l.has} sets a week, and ${l.t[0]} to ${l.t[1]} is where muscles you focus on grow best.${less.length ? ` To keep your sessions short, ${listAnd(less)} ${less.length > 1 ? 'give' : /s$/.test(less[0]) ? 'give' : 'gives'} up a little and still ${less.length > 1 || /s$/.test(less[0]) ? 'get' : 'gets'} enough.` : ' A few at a time, so you can recover.'}`, ['Change my plan', 'addsets', l.m + ':' + add], { src: 'sets', later: 1 });
+      else if (S.train.days < 5 && s.train.share >= 0.85) yield step('day', `Train ${S.train.days + 1} days a week`, `Your sessions are full and ${mname(l.m)} still ${/s$/.test(mname(l.m)) ? 'get' : 'gets'} ${l.has} sets instead of ${l.t[0]}. One more day fits them in. If you can't, stay as you are, it still works, only slower.`, ['Change my plan', 'plan', ''], { rule: true, later: 1 });
+    }
   }
-  if (s.waist.old >= 28) return step('again', 'Measure your waist again', 'It has been four weeks. The tape shows whether the plan does what it should.', ['Measure now', 'size', today]);
-  if (b.bf != null && b.bf <= L.bf[1] && b.ffmi >= L.ffmi[0] && a.look !== 'hero' && a.look !== 'strong') return step('there', `You've got the ${L.n} look`, 'Lean enough and enough muscle for your height. You can stay here, or go for more size.', ['Pick what\'s next', 'aim', ''], { rule: true });
-  return step('go', 'Keep going', ph === 'lean' ? 'Weight and strength are doing what they should. Nothing to change.' : ph === 'build' ? 'You are growing at a good speed. Try to add a rep or a little weight each session.' : 'Eat around your target and push your training.', null);
+  if (b.how === 'mirror') yield step('tape', 'Measure your waist and neck', 'I\'m still going by what you saw in the mirror. Two minutes with a tape makes this much more accurate.', ['Measure now', 'size', today], { src: 'navy', later: 1 });
+  if (s.waist.old >= 28) yield step('again', 'Measure your waist again', 'It has been four weeks. The tape shows whether the plan does what it should.', ['Measure now', 'size', today], { later: 1 });
+  if (b.bf != null && b.bf <= L.bf[1] && b.ffmi >= L.ffmi[0] && a.look !== 'hero' && a.look !== 'strong') yield step('there', `You've got the ${L.n} look`, 'Lean enough and enough muscle for your height. You can stay here, or go for more size.', ['Pick what\'s next', 'aim', ''], { rule: true, later: 1 });
+  yield step('go', 'Keep going', ph === 'lean' ? 'Weight and strength are doing what they should. Nothing to change.' : ph === 'build' ? 'You are growing at a good speed. Try to add a rep or a little weight each session.' : 'Eat around your target and push your training.', null);
 }
+const nextStep = (S, today) => { const L = S.profile.aim.later || {}; for (const x of steps(S, today)) if (!(x.later && L[x.k] > today)) return x; };
 /* How long this phase may take, as a range, because the tape isn't exact. */
 function phaseWeeks(S, today) {
   const a = S.profile.aim, L = lookOf(S), b = bodyNow(S, today), rate = Math.abs(RATES[PHASE[a.phase].goal][S.profile.pace]); if (a.phase === 'hold') return a.recomp ? [12, 12] : [2, 2]; if (b.bf == null || a.bf == null) return null;
   if (a.phase === 'build') return [16, 32];
   const lean = a.kg * (1 - a.bf / 100), go = f => Math.max(0, a.kg - lean / (1 - f / 100)) / (a.kg * rate), m = (L.bf[0] + L.bf[1]) / 2, w = go(m); return [Math.max(4, Math.round(w * 0.8)), Math.max(6, Math.round(w * 1.3))];
 }
+/* A session stays around an hour and a quarter at most. */
+const LONGEST = 80, roomFor = (d, m) => minutes(d) <= LONGEST - 6 && sum(d.ex, e => (EX[e.n] || S0).m.includes(m) ? e.sets : 0) < SESSION_MAX;
 /* Puts extra sets for one muscle in his plan: on an exercise that has room, or a new one on the day that lacks it. */
 function addSets(S, m, n) {
-  const R = S.train.custom || (S.train.custom = JSON.parse(JSON.stringify(routine(S.train)))), have = S.home && S.place === 'home' ? S.home : null, out = [];
-  for (let i = 0; i < n; i++) {
-    const inW = w => sum(w.ex, e => (EX[e.n] || S0).m.includes(m) ? e.sets : 0), days = [...R].sort((p, q) => inW(p) - inW(q) || minutes(p) - minutes(q));
-    const w = days.find(w => inW(w) < SESSION_MAX); if (!w) break; let e = w.ex.find(e => (EX[e.n] || S0).m[0] === m && e.sets < 5);
-    if (e) e.sets++; else { const used = w.ex.map(e => e.n), c = Object.keys(EX).filter(x => EX[x].m[0] === m && !used.includes(x) && canDo(x, have)).sort((p, q) => (R.some(d => d.ex.some(e => e.n === q)) ? 1 : 0) - (R.some(d => d.ex.some(e => e.n === p)) ? 1 : 0) || EX[p].m.length - EX[q].m.length)[0]; if (!c) break; e = { n: c, sets: 1, lo: EX[c].lo, hi: EX[c].hi }; w.ex.push(e); }
-    if (!out.includes(e.n)) out.push(e.n);
+  const R = S.train.custom || (S.train.custom = JSON.parse(JSON.stringify(routine(S.train)))), have = S.home && S.place === 'home' ? S.home : null, out = [], up = S.profile.aim.up;
+  const inW = (w, m) => sum(w.ex, e => (EX[e.n] || S0).m.includes(m) ? e.sets : 0), all = m => sum(R, w => inW(w, m)), floor = q => (zone({ m: q, sets: 0, direct: 0, days: 2 }, S.train.level) || { mev: 0 }).mev;
+  const give = w => {      // one set less for something that has plenty, never for a muscle he wants to bring up
+    const c = w.ex.filter(e => e.sets > 2 && (EX[e.n] || S0).m.length && (EX[e.n] || S0).m.every(q => !up.includes(q) && all(q) > Math.max(4, floor(q)))).sort((p, q) => all(EX[q.n].m[0]) - all(EX[p.n].m[0]))[0]; if (c) c.sets--; return !!c;
+  };
+  while (n > 0) {
+    const days = R.filter(w => inW(w, m) < SESSION_MAX).sort((p, q) => inW(p, m) - inW(q, m) || minutes(p) - minutes(q));
+    let w = days.find(w => roomFor(w, m)); if (!w) w = days.find(w => give(w)); if (!w) break;
+    let e = w.ex.find(e => (EX[e.n] || S0).m[0] === m && e.sets < 5), k = 1;
+    if (e) e.sets++; else { const used = w.ex.map(e => e.n), known = x => R.some(d => d.ex.some(e => e.n === x)) ? 1 : 0, c = Object.keys(EX).filter(x => EX[x].m[0] === m && !used.includes(x) && canDo(x, have)).sort((p, q) => known(q) - known(p) || EX[p].m.length - EX[q].m.length)[0]; if (!c) break; k = 2; e = { n: c, sets: 2, lo: EX[c].lo, hi: EX[c].hi }; w.ex.push(e); }
+    n -= k; if (!out.includes(e.n)) out.push(e.n);
   }
-  for (const w of R) for (const e of w.ex) if (e.sets === 1 && out.includes(e.n)) e.sets = 2;
   return out;
 }
