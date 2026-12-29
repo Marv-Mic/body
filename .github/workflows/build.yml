@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
 
+concurrency: release      # one at a time, so an older build never replaces a newer one
+
 jobs:
   build:
     runs-on: ubuntu-latest
