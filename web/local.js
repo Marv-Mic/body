@@ -1,0 +1,30 @@
+/* Foods without a label, per 100 g, as estimates (est: where the numbers come from). Real ones differ by baker and size,
+   so the app always asks what one weighs. pc 0: no usual size, it has to be weighed. Carbs without fibre, like European labels. */
+const LOCAL = [
+  ['e01', 'Pastizz, ricotta', 'pastizzi tal-irkotta cheesecake cheese cake', 255, 7.6, 28, 12.2, null, [80, 'pastizz', 'pastizzi'], { salt: 1.8 }, 'the average of two Maltese makers\' labels, adjusted for baking', [[35, 'Small'], [80, 'Large']]],
+  ['e02', 'Pastizz, peas', 'pastizzi tal-pizelli peacake pea cake', 311, 8.2, 37.6, 13.2, 3.5, [80, 'pastizz', 'pastizzi'], { salt: 1.3, sat: 7.9, sug: 3.3 }, 'one maker\'s label', [[35, 'Small'], [80, 'Large']]],
+  ['e03', 'Qassata, ricotta', 'qassatat tal-irkotta', 262, 9, 25, 14, null, [150, 'qassata', 'qassatat'], null, 'the usual ingredients'],
+  ['e04', 'Qassata, peas', 'qassatat tal-pizelli', 251, 7.5, 33, 9, 4, [150, 'qassata', 'qassatat'], null, 'the usual ingredients'],
+  ['e05', 'Qassata, spinach and tuna', 'qassatat tal-ispinaci', 235, 8.5, 25, 11, 2, [150, 'qassata', 'qassatat'], null, 'the usual ingredients'],
+  ['e06', 'Ftira, plain', 'maltese bread hobz tal-malti hobza ftajjar', 255, 8.5, 51, 1.2, 2.5, [130, 'ftira', 'ftajjar'], { salt: 1.3 }, 'similar white sourdough bread'],
+  ['e07', 'Maltese bread, slice', 'hobz tal-malti hobza sliced', 255, 8.5, 51, 1.2, 2.5, [45, 'slice'], { salt: 1.3 }, 'similar white sourdough bread'],
+  ['e08', 'Ftira biż-żejt with tuna', 'hobz biz-zejt ftira biz-zejt filled bread oil tuna', 215, 9.5, 24, 8.5, 1.8, [270, 'ftira', 'ftajjar'], null, '130 g bread, 50 g tuna, a spoon of oil, tomato, olives and capers'],
+  ['e09', 'Sausage roll, homemade', 'sausage rolls pastry', 395, 9.9, 26, 29, 3.3, [0, 'roll'], { sat: 11, sug: 2.1, salt: 0.94 }, 'the UK food tables, homemade with shortcrust pastry', [[10, 'Bite-size'], [30, 'Small'], [90, 'Large']]],
+  ['e10', 'Sausage roll, from a shop', 'sausage rolls pastry', 352, 8.4, 27, 24, 3.4, [0, 'roll'], { sat: 10, sug: 1.3, salt: 1.4 }, 'the UK food tables', [[10, 'Bite-size'], [30, 'Small'], [90, 'Large']]],
+  ['e11', 'Maltese sausage, raw', 'zalzett tal-malti zalzetta', 320, 15, 1, 28.5, 0, [70, 'sausage'], null, 'similar fresh pork sausage'],
+  ['e12', 'Butter pastry, homemade, raw', 'shortcrust dough flour butter ghagina', 412, 6.2, 42, 23.8, 1.5, null, { sat: 14.7 }, 'two parts flour, one part butter and a little water'],
+  ['e13', 'Butter pastry, homemade, baked', 'shortcrust dough flour butter ghagina', 474, 7.1, 48.3, 27.4, 1.7, null, { sat: 16.9 }, 'two parts flour, one part butter and a little water'],
+  ['e14', 'Bread or pizza dough, homemade, raw', 'ghagina pizza dough', 240, 6.4, 45.5, 2.4, 1.7, null, null, 'flour, water, yeast and a little oil'],
+  ['e15', 'Imqarrun il-forn', 'baked macaroni mqarrun ghagin il-forn', 165, 8.5, 17, 7, 1, [350, 'portion'], null, 'the usual ingredients'],
+  ['e16', 'Ross il-forn', 'baked rice', 158, 8, 18, 6, 0.6, [350, 'portion'], null, 'the usual ingredients'],
+  ['e17', 'Timpana', 'macaroni pie pastry', 210, 8, 22, 10, 1.1, [300, 'portion'], null, 'the usual ingredients'],
+  ['e18', 'Arancina', 'arancini rice ball', 199, 7, 26, 7.5, 1.2, [120, 'arancina', 'arancini'], null, 'the usual ingredients'],
+  ['e19', 'Imqaret', 'date pastry maqrut mqaret fried', 372, 4.5, 55, 14, 4, [40, 'maqrut', 'imqaret'], null, 'the usual ingredients, fried'],
+  ['e20', 'Ġbejna, fresh', 'gbejniet friska cheeselet', 151, 10, 3, 11, 0, [70, 'ġbejna', 'ġbejniet'], null, 'similar fresh sheep and goat cheese'],
+  ['e21', 'Ġbejna, dried or peppered', 'gbejniet tal-bzar moxxa niexfa cheeselet', 329, 24, 2, 25, 0, [35, 'ġbejna', 'ġbejniet'], null, 'similar dried sheep and goat cheese'],
+  ['e22', 'Bigilla', 'broad bean dip', 151, 7, 14, 6, 6, null, null, 'the usual ingredients'],
+  ['e23', 'Galletti', 'maltese water crackers biscuits', 399, 10.5, 74, 6, 3.5, null, null, 'similar water crackers'],
+  ['e24', 'Rabbit stew', 'stuffat tal-fenek', 139, 16, 3, 7, 0.6, [300, 'portion'], null, 'the usual ingredients, weighed without bones'],
+  ['e25', 'Minestra', 'vegetable soup soppa', 46, 2, 6.5, 1, 1.5, [350, 'bowl'], null, 'the usual ingredients']
+].map(([id, n, a, k, p, c, f, fib, pc, nu, est, sz]) => ({ id, n, a, k, p, c, f, fib, ...(pc ? { pc } : {}), ...(nu ? { nu } : {}), est, ...(sz ? { sz } : {}) }));
+FOODS.push(...LOCAL);

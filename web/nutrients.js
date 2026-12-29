@@ -100,7 +100,7 @@ function usualG(f) {
 function nuIdeas(S, key, need, n = 3) {
   const val = f => key === 'fib' ? f.fib : (f.nu || {})[key], out = [];
   for (const f of [...S.foods.filter(f => !f.gone), ...FOODS]) {
-    if (/^u\d/.test(f.id) && (NOTIDEA.test(f.n) || /^u(05|23|10|15|17)\d.*/.test(f.id) && /\braw\b/.test(f.n))) continue;
+    if (f.est || f.apx) continue; if (/^u\d/.test(f.id) && (NOTIDEA.test(f.n) || /^u(05|23|10|15|17)\d.*/.test(f.id) && /\braw\b/.test(f.n))) continue;
     const g = usualG(f), v = (val(f) || 0) * g / 100; if (v < need * 0.1) continue;
     out.push({ food: f, g, v, s: Math.min(v / need, 1) * (S.used[f.id] ? 1.6 : 1) });
   }
