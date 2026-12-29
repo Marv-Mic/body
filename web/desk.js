@@ -1,5 +1,11 @@
 /* The PC layout: side menu and full-width pages. Same data, actions and dialogs as the phone, its own screens. */
-const DESK = () => !!(Bridge.pc || Bridge.desk) && innerWidth >= 1000;
+const DESK = () => !!Bridge.desk || !!Bridge.pc && innerWidth >= 1000;
+const fit = () => document.body.style.setProperty('--z', Math.min(1, innerWidth / (innerWidth < 1280 ? 1120 : 1280)));      // smaller windows shrink the page a little instead of squeezing the tables
+fit(); addEventListener('resize', fit);
+if (Bridge.desk) {      // the preview shows what the PC page has: no camera, and a few made-up foods
+  delete Bridge.label; delete Bridge.scan; delete Bridge.front; const l = Bridge.load;
+  Bridge.load = () => { const S = JSON.parse(l()); S.foods = [['Skyr, plain', 'Preview dairy', 63, 11, 4, 0.2, 0, 1], ['Semi-skimmed milk', 'Preview dairy', 47, 3.3, 4.9, 1.6, 0, 1], ['Water crackers', 'Sample bakery', 411, 10.5, 76, 6.4, 3.4, 1], ['Whey, vanilla', 'Sample sports', 385, 76, 7.5, 5.8, 1, 1], ['Rye bread', 'Sample bakery', 214, 6.2, 39, 1.6, 8.5, 1], ['Chicken rice bowl', 'My dish', 148, 12.4, 17.2, 2.9, 0.8]].map(([n, brand, k, p, c, f, fib, code], i) => ({ id: 'mx' + i, n, brand, k, p, c, f, fib, ...(code ? { code: '500000000010' + i } : {}), chk: today() })); return JSON.stringify(S); };
+}
 const DTABS = [['today', 'Today', 'today'], ['weight', 'Weight', 'weight'], ['train', 'Training', 'train'], ['foods', 'My foods', 'apple'], ['coach', 'Coach', 'coach']];
 let forMeal = null, dlift = null, dfood = '';
 const dhead = (t, sub, x = '') => `<header><div class="g"><small>${sub}</small><h1>${t}</h1></div>${x}</header>`;
@@ -11,7 +17,7 @@ const plusI = () => ic('plus');
 function drawDesk() {
   const q = $('#dq') || $('#dfq'), keep = q && document.activeElement === q ? [q.id, q.value, q.selectionStart] : null, y = scrollY;
   document.body.classList.add('desk'); $('#nav').hidden = true;
-  app.innerHTML = `<aside><div class="logo"><span>${ic('train')}</span>Fitness</div>${DTABS.map(([i, t, c]) => `<button data-a="tab" data-v="${i}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''}>${ic(c)}${t}</button>`).join('')}<div class="g"></div>${S.draft ? `<button data-a="resume" class="open">${ic('train')}Workout open</button>` : ''}<button data-a="settings">${ic('gear')}Settings</button><small class="sy">${Bridge.preview ? 'Preview, made-up data' : h(syncText())}</small></aside><div class="page">${DVIEW[tab]()}</div>`;
+  app.innerHTML = `<aside><div class="logo"><span>${ic('train')}</span><b>Fitness</b></div>${DTABS.map(([i, t, c]) => `<button data-a="tab" data-v="${i}" title="${t}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''}>${ic(c)}<span>${t}</span></button>`).join('')}<div class="g"></div>${S.draft ? `<button data-a="resume" title="Workout open" class="open">${ic('train')}<span>Workout open</span></button>` : ''}<button data-a="settings" title="Settings">${ic('gear')}<span>Settings</span></button><small class="sy">${Bridge.preview ? 'Preview, made-up data' : h(syncText())}</small></aside><div class="page">${DVIEW[tab]()}</div>`;
   after(app); if (keep && $('#' + keep[0])) { const e = $('#' + keep[0]); e.value = keep[1]; e.focus(); e.setSelectionRange(keep[2], keep[2]); if (e.id === 'dq') quick(e.value); } scrollTo(0, y);
 }
 function quick(v) { const r = $('#dres'); r.innerHTML = v.trim() ? results({ q: v }) + `<div class="row"><button class="pill g" data-a="qnew">Type in a new food</button></div>` : ''; r.hidden = !v.trim(); }
