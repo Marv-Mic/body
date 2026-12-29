@@ -11,7 +11,8 @@ const nice = (d, long) => { const n = dayNo(d) - dayNo(today()); return n === 0 
 const EMPTY = () => ({ v: 1, theme: 'light', accent: 'blue', profile: null, foods: [], used: {}, log: [], weights: {}, days: {}, plans: [], train: null, workouts: [], draft: null, notes: {}, exs: {}, place: 'gym', home: null, limits: {}, plates: [] });
 const IC = {
   today: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', weight: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9a6 6 0 0 1 8 0l-3 3h-2z"/>', train: '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>', coach: '<path d="M4 5h16v11H11l-5 4v-4H4z"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+  macros: '<path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M16 3.5a8 8 0 0 1 4.5 4.5H16z"/>',
+  gear: '<path d="M10.2 5.1L10.5 2.5L13.5 2.5L13.8 5.1L15.6 5.9L17.7 4.2L19.8 6.3L18.1 8.4L18.9 10.2L21.5 10.5L21.5 13.5L18.9 13.8L18.1 15.6L19.8 17.7L17.7 19.8L15.6 18.1L13.8 18.9L13.5 21.5L10.5 21.5L10.2 18.9L8.4 18.1L6.3 19.8L4.2 17.7L5.9 15.6L5.1 13.8L2.5 13.5L2.5 10.5L5.1 10.2L5.9 8.4L4.2 6.3L6.3 4.2L8.4 5.9z"/><circle cx="12" cy="12" r="3.2"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   code: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M17.5 6v12M20 6v12"/>', cam: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.5"/>', pot: '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 6V3M15 6V3"/>', up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', minus: '<path d="M5 12h14"/>', pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/>', fork: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-3 0-3-11 0-11z"/>', apple: '<path d="M12 8c-6-4-9 2-7 7 2 6 5 6 7 5 2 1 5 1 7-5 2-5-1-11-7-7zM12 8c0-3 1-4 3-5"/>', tick: '<path d="M5 12l5 5 9-10"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
@@ -20,7 +21,7 @@ const seg = (k, v, o) => `<div class="seg" role="group">${o.map(([i, t]) => `<bu
 const field = (id, lab, v, x = '') => `<label>${lab}<input id="${id}" value="${h(v ?? '')}" autocomplete="off" ${x}></label>`;
 const num = (id, lab, v, x = '') => field(id, lab, v, 'inputmode="decimal" ' + x);
 
-let S, tab = 'today', day, stack = [], F = {}, range = 90, seenDay;
+let S, tab = 'today', day, stack = [], F = {}, range = 90, mv = 'day', seenDay;
 const MEALS = ['Breakfast', 'Lunch', 'Dinner', 'Snack'];
 const mealNow = () => { const t = new Date().getHours(); return t < 11 ? 'Breakfast' : t < 16 ? 'Lunch' : t < 18 ? 'Snack' : 'Dinner'; };
 
@@ -69,7 +70,7 @@ function draw() {
   if (review(S, today())) save();
   if (DESK()) { if (!stack.length) F = {}; drawDesk(); return drawSheet(); } document.body.classList.remove('desk'); if (tab === 'foods') tab = 'today';
   $('#nav').hidden = false;
-  $('#nav').innerHTML = '<div>' + [['today', 'Today'], ['weight', 'Weight'], ['train', 'Training'], ['coach', 'Coach']].filter(([i]) => S.profile ? S.train || !Bridge.pc || i !== 'train' : i === 'today' || i === 'train' && S.train).map(([i, t]) => `<button data-a="tab" data-v="${i}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''} aria-label="${t}">${ic(i)}${i === tab ? t : ''}</button>`).join('') + '</div>';
+  $('#nav').innerHTML = '<div>' + [['today', 'Today'], ['macros', 'Macros'], ['weight', 'Weight'], ['train', 'Training'], ['coach', 'Coach']].filter(([i]) => S.profile ? S.train || !Bridge.pc || i !== 'train' : i === 'today' || i === 'train' && S.train).map(([i, t]) => `<button data-a="tab" data-v="${i}" class="${i === tab ? 'on' : ''}" ${i === tab ? 'aria-current="page"' : ''} aria-label="${t}">${ic(i)}${i === tab ? t : ''}</button>`).join('') + '</div>';
   app.innerHTML = VIEW[tab](); after(app); drawSheet();
 }
 function drawSheet() {
@@ -83,7 +84,7 @@ function drawSheet() {
 const head = (t, x = '') => `<div class="row">${DESK() && stack.length < 2 ? icb('back', 'x', 'Close') : icb('back', 'l', 'Back')}<h2 class="g">${t}</h2>${x}</div>`;
 function after(el) { el.querySelectorAll('svg.ch').forEach(s => CHART[s.dataset.c](s)); if (el.querySelector('#rest')) tickRest(); }
 
-const macroTile = (n, k, v, t) => `<div><small>${n}</small><b class="n">${Math.round(v)}</b><small class="n">of ${t} g</small><div class="bar"><i style="background:var(--${k});width:${Math.min(100, v / t * 100 || 0)}%"></i></div></div>`;
+const macroTile = (n, k, v, t) => `<button data-a="tab" data-v="macros"><small>${n}</small><b class="n">${Math.round(v)}</b><small class="n">of ${t} g</small><div class="bar"><i style="background:var(--${k});width:${Math.min(100, v / t * 100 || 0)}%"></i></div></button>`;
 const tile = (i, c) => `<span class="tile ${c}">${ic(i)}</span>`;
 const MEALIC = { Breakfast: ['sun', 'tc'], Lunch: ['fork', 'tf'], Dinner: ['pot', 'tp'], Snack: ['apple', 'ta'] };
 function tipCard(t, more) { const s = t.src && SRC[t.src]; return `<section class="card"><h3>${h(t.t)}</h3><p>${h(t.b)}</p>${s ? `<p class="m">Based on <a href="${s[1]}" data-a="link" data-k="${t.src}" target="_blank" rel="noopener">${h(s[0])}</a></p>` : ''}${more || ''}</section>`; }
@@ -105,6 +106,7 @@ const VIEW = {
     ${!L.length ? `<section class="card"><h3>Nothing logged ${now ? 'yet' : 'that day'}</h3><p class="m">Tap Add food and type something like "2 eggs" or "80g oats".</p></section>` : `<button class="full m" style="text-align:center" data-a="partial">${part ? 'Marked as incomplete, so the coach skips this day. Undo?' : 'Didn\'t log everything? Mark this day as incomplete'}</button>`}
     <button class="pill main fab" data-a="add">${ic('plus').replace('<svg', '<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"')}Add food</button>`;
   },
+  macros() { const m = macParts(); return `<div class="row"><div class="g"><small>${m.sub}</small><h1>Macros</h1></div>${m.nav}</div>${m.seg}${m.say}${m.macros}${m.add}${m.over}${m.vit}${m.min}${m.fine}${m.foot}`; },
   weight() {
     const t = trend(S), l = t[t.length - 1], b = burn(S, today()), n = [...t].reverse().slice(0, 8), hv = b.have;
     const wk = t.filter(x => x.d >= addDays(today(), -28)), s = slope(wk);
@@ -166,7 +168,6 @@ const SHEET = {
   syncinfo: () => { const on = Bridge.syncOn(); return head('PC version') + (!Bridge.cloudReady() ? '<section class="card"><h3>Not ready yet</h3><p>This still has to be set up on the PC once. Until then, everything works on your phone only.</p></section>' : `<section class="card"><h3>${on ? 'Connected' : 'Off'}</h3>${on ? `<p>${h(Bridge.account().email)}</p><p class="m sy">${h(syncText())}</p>` : '<p>Add things on your PC or your phone, and they show up on both.</p>'}
     <p><b>Where does it go?</b> Your phone keeps everything. A second copy of your food, weight and training goes to your own Firebase, on Google's servers, locked to your Google account.</p><p><b>When?</b> While the app is open and there's internet. Without internet it waits, nothing gets lost.</p>
     ${on ? '<button class="pill main full" data-a="syncnow">Sync now</button><button class="pill full bad" data-a="signout">Sign out</button>' : '<button class="pill main full" data-a="signin">Sign in with Google</button>'}</section>`); },
-  more: () => { const L = dayLog(S, day), t = nuTotals(L), n = L.filter(nuIt).length; return head('Vitamins and more') + `<section class="card">${nuList(t)}</section><p class="m" style="padding:0 6px">A nutrient only counts where it is known, from the label or from the food tables for fresh foods: ${n} of your ${L.length} ${L.length === 1 ? 'food' : 'foods'} that day have some. So a low number can also mean it isn\'t on a label. ${NUNOTE}</p>`; },
   widgets: () => { const g = widgetData(S, today()), left = g.k - g.ek, m = (n, k) => `<div><small>${n}</small><b class="n">${g['e' + k]} of ${g[k]} g</b><div class="bar"><i style="background:var(--${k});width:${Math.min(100, g['e' + k] / g[k] * 100 || 0)}%"></i></div></div>`, plus = `<span class="wp">${ic('plus')}</span>`, put = (k, t) => `<button class="pill full" data-a="pin" data-v="${k}">${t}</button>`, w = g.live ? [g.live, 'In progress, tap to continue'] : !g.w ? ['Training', 'Tap to set up your plan'] : g.last === g.d ? ['Done for today', 'Next: ' + g.w.n] : [g.w.n, `Next up: ${g.w.ex} exercises, ${g.w.sets} sets`];
     return head('Widgets') + `<section class="card"><h3>Calories left</h3><div class="wall"><div class="wd"><div class="row"><div class="g"><div class="n wb">${nf(Math.abs(left))}</div><small>kcal ${left < 0 ? 'over' : 'left'}</small></div>${plus}</div><div class="wm">${m('Protein', 'p')}${m('Carbs', 'c')}${m('Fat', 'f')}</div></div></div><p class="m">Tap + to add food. Make it smaller and it shows calories and protein only.</p>${put('today', 'Put on home screen')}</section>
     <section class="card"><h3>Next workout</h3><div class="wall"><div class="wd row"><span class="wp">${ic('train')}</span><div class="g"><b>${h(w[0])}</b><small style="display:block">${h(w[1])}</small></div></div></div><p class="m">Tap it to open your training.</p>${put('train', 'Put on home screen')}</section>
@@ -298,9 +299,36 @@ function pickFood(f, g) {
 const nuKeys = f => NUT.filter(d => (f['nu_' + d.k] ?? (f.nu || {})[d.k]) != null);
 const nuForm = f => { const l = nuKeys(f), rest = NUT.filter(d => !l.includes(d)); return `${l.length ? `<p style="margin-top:16px"><b>Also on the label</b></p><div class="two">${l.map(d => num('nu_' + d.k, `${d.n} (${d.u})`, f['nu_' + d.k] ?? f.nu[d.k])).join('')}</div>` : ''}<label>Vitamins, minerals and more<select id="nuadd"><option value="">Add one by hand</option>${rest.map(d => `<option value="${d.k}">${d.n} (${d.u})</option>`).join('')}</select></label>`; };
 const nuList = l => `<div class="nu">${l.map(d => `<div class="nul"><span>${d.n}${d.from ? `<small>from ${d.from} ${d.from === 1 ? 'food' : 'foods'}</small>` : ''}</span><b class="n">${nuFmt(d.v)} ${d.u}</b><span class="n m">${d.ref ? Math.round(d.v / d.ref * 100) + '%' : ''}</span></div>`).join('')}</div>`;
-const nuIn = (x, g) => `<summary><b>${/^u\d/.test(x.id) ? 'Vitamins, minerals and more' : 'Everything on the label'}</b><small>${Object.keys(x.nu).length} more, for ${nf(g)} g</small></summary>${nuList(NUT.filter(d => x.nu[d.k] != null).map(d => ({ ...d, v: x.nu[d.k] * g / 100 })))}<p class="m">${NUNOTE}</p>`;
+const nuIn = (x, g) => `<summary><b>${/^u\d/.test(x.id) ? 'Vitamins, minerals and more' : 'Everything on the label'}</b><small>${Object.values(x.nu).filter(v => v).length} more, for ${nf(g)} g</small></summary>${nuList(NUT.filter(d => x.nu[d.k]).map(d => ({ ...d, v: x.nu[d.k] * g / 100 })))}<p class="m">${NUNOTE}</p>`;
 const NUNOTE = 'The % is the EU daily reference for an adult. For saturated fat, sugars and salt it is a ceiling, for the rest something to reach.';
-const nuCard = L => { const t = nuTotals(L); return t.length ? `<button class="card row" style="width:100%" data-a="more">${tile('apple', 'tf')}<span class="g"><h3>Vitamins, minerals and more</h3><small>${t.length} listed, from ${L.filter(nuIt).length} of ${L.length} ${L.length === 1 ? 'food' : 'foods'}</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>` : ''; };
+const nuCard = L => { const t = nuTotals(L); return t.length ? `<button class="card row" style="width:100%" data-a="tab" data-v="macros">${tile('macros', 'tf')}<span class="g"><h3>Macros, vitamins and minerals</h3><small>${t.length} listed, from ${L.filter(nuIt).length} of ${L.length} ${L.length === 1 ? 'food' : 'foods'}</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>` : ''; };
+/* The Macros page, in parts so the phone stacks them and the PC lays them out. One day shows amounts only; the verdicts come from the last 7 days. */
+const NUIS = { ok: ['Enough', 'ok'], bit: ['A bit low', 'warn'], low: ['Low', 'bad'], over: ['Too much', 'bad'], unk: ['Can\'t tell yet', 'm'] };
+function nuRow(d, week) {
+  const goal = d.need || d.max, is = week && d.is ? (d.max && d.is === 'ok' ? ['Fine', 'ok'] : NUIS[d.is]) : null, pct = goal ? Math.round(d.v / goal * 100) : 0;
+  return `<details class="nur"><summary><span class="g"><b>${d.n}</b><small class="n">${nuFmt(d.v)}${goal ? ` ${d.max ? 'of at most' : 'of'} ${nuFmt(goal)}` : ''} ${d.u}</small></span>${is ? `<span class="${is[1]}">${is[0]}</span>` : goal ? `<span class="n m">${pct}%</span>` : ''}</summary>${goal ? `<div class="bar"><i class="${is ? is[1] : ''}" style="width:${Math.min(100, pct)}%"></i></div>` : ''}<p class="m">${d.top.length ? 'Mostly from ' + h(listAnd(d.top.map(t => `${t.n} (${nuFmt(t.v)} ${d.u})`))) + '. ' : ''}${d.cover < 0.995 ? `Listed for ${Math.round(d.cover * 100)}% of the calories you ate, so the real amount can be higher.` : 'Known for everything you ate.'}${d.k === 'b3' ? ' Counts what your body makes from protein.' : ''}${d.k === 'vd' ? ' Few foods have much. Most of it comes from sun on your skin.' : ''}</p></details>`;
+}
+const VITS = ['va', 'vd', 've', 'vk', 'vc', 'b12', 'b6', 'b1', 'b2', 'b3', 'b5', 'b9', 'bio'], MINS = ['ca', 'fe', 'mg', 'zn', 'k', 'ph', 'i', 'se', 'cu', 'mn', 'cr', 'mo', 'cl', 'fl'];
+function macParts() {
+  const week = mv === 'week', t0 = today(), D = nuDays(S, t0), few = D.length < NUDAYS, L = dayLog(S, day), p = S.profile ? planFor(S, week ? t0 : day) : null, kc = p ? p.k : 2200, W = p ? nuWeek(S, t0) : [], short = nuShort(W), over = W.filter(d => d.is === 'over');
+  const use = week ? D : L.length ? [{ l: L }] : [], R = use.length ? nuReport(S, use, kc, t0) : [], e = week ? { k: avg(D, d => d.k), p: avg(D, d => d.p), c: avg(D, d => d.c), f: avg(D, d => d.f) } : totals(L), fib = R.find(d => d.k === 'fib') || { v: 0 };
+  const line = (n, v, t, c, u = 'g') => `<div class="mb"><b>${n}</b><span class="n">${nf(v || 0)}${t ? ` of ${nf(t)}` : ''} ${u}</span></div><div class="bar"><i style="width:${t ? Math.min(100, (v || 0) / t * 100) : 0}%;background:var(--${c})"></i></div>`;
+  const has = R.filter(d => d.v || d.is === 'low'), none = R.filter(d => !d.cover && !d.v && d.need).map(d => nuLow(d.n)), list = (t, k) => { const l = has.filter(d => k(d.k)); return l.length ? `<section class="card nus"><h3>${t}</h3>${l.map(d => nuRow(d, week && !few)).join('')}</section>` : ''; };
+  const names = l => h(listAnd(l.slice(0, 4).map(d => nuLow(d.n)))), cant = W.filter(d => d.is === 'unk').length, left = NUDAYS - D.length;
+  const wait = `I need ${NUDAYS} full days of food in the last 7 before I judge anything. You have ${D.length}, so ${left} more to go.`;
+  const verdict = short.length ? `You're not getting enough ${names(short)}${short.length > 4 ? ` and ${short.length - 4} more` : ''}` : over.length ? `A bit too much ${names(over)}` : cant > 8 ? 'Nothing is clearly low' : 'You\'re covered';
+  return {
+    sub: week ? `Average of ${D.length} full ${D.length === 1 ? 'day' : 'days'}` : h(nice(day, 1)),
+    nav: week ? '' : icb('day', 'l', 'Day before', 'data-v="-1"') + icb('day', 'r', 'Day after', `data-v="1" ${day === t0 ? 'disabled style="opacity:.25"' : ''}`),
+    seg: seg('mv', mv, [['day', day === t0 ? 'Today' : nice(day)], ['week', 'Last 7 days']]),
+    say: !p ? '' : week ? `<section class="card"><h2>${few ? 'Not enough days yet' : verdict}</h2><p class="m">${few ? wait : `${cant ? `For ${cant} of them I can't tell, because too few of your foods list them. ` : ''}This is about your food, it can't replace a blood test.`}</p></section>` : `<button class="card row" style="width:100%" data-a="seg" data-k="mv" data-v="week">${tile('coach', 'ta')}<span class="g"><h3>${few ? 'What you\'re missing' : verdict}</h3><small>${few ? wait : 'From your last 7 days. See what would help.'}</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>`,
+    macros: use.length ? `<section class="card"><h3>${week ? 'A day on average' : 'Macros'}</h3>${line('Calories', e.k, p && p.k, 'acc', 'kcal')}${line('Protein', e.p, p && p.p, 'p')}${line('Carbs', e.c, p && p.c, 'c')}${line('Fat', e.f, p && p.f, 'f')}${line('Fibre', fib.v, 25, 'good')}</section>` : week ? '' : `<section class="card"><h3>Nothing logged ${day === t0 ? 'yet' : 'that day'}</h3><p class="m">Your macros, fibre, vitamins and minerals show up here as you add food.</p></section>`,
+    add: week && short.length ? `<section class="card"><h3>Foods that would help</h3>${short.slice(0, 5).map(d => `<div class="idea"><div class="row sb"><b>${d.n}</b><small class="n">${nuFmt(d.v)} of ${nuFmt(d.need)} ${d.u} a day</small></div>${d.k === 'vd' ? '<small>Sun on your skin makes most of it, so low from food is common, above all in winter.</small>' : ''}${nuIdeas(S, d.k, d.need).map(x => `<button class="li" data-a="food" data-id="${h(x.food.id)}" data-g="${x.g}"><span class="g">${h(x.food.n)}<small>${amount(x.food, x.g)}</small></span><span class="n m">+${Math.round(x.v / d.need * 100)}%</span></button>`).join('')}</div>`).join('')}</section>` : '',
+    over: week && over.length ? `<section class="card"><h3>A bit too much</h3>${over.map(d => `<p><b>${d.n}</b>: ${nuFmt(d.v)} ${d.u} a day, and ${nuFmt(d.max)} is the most advised.${d.top.length ? ` Mostly from ${h(listAnd(d.top.map(t => t.n)))}.` : ''}</p>`).join('')}</section>` : '',
+    vit: list('Vitamins', k => VITS.includes(k)), min: list('Minerals', k => MINS.includes(k)), fine: list('Fibre, fats, sugars and salt', k => !VITS.includes(k) && !MINS.includes(k)),
+    foot: R.length ? `<p class="m" style="padding:0 6px">${none.length ? `No food you ate lists ${listAnd(none)}, so I can't say anything about ${none.length > 1 ? 'those' : 'it'}. ` : ''}Tap a line to see where it came from. What you need a day comes from the European Food Safety Authority, for healthy adults.</p>` : ''
+  };
+}
 const readForm = () => document.querySelectorAll('.sheet input[id],.sheet select[id]').forEach(i => F[i.id] = i.value);
 const READ = 'Read from your photo. Check each number against the label before you save.', readNote = v => v.fixed ? `The photo lost a comma, so I set ${v.fixed.map(x => ({ p: 'protein to ' + v.p, c: 'carbs to ' + v.c, f: 'fat to ' + v.f })[x]).join(' and ')} to match the calories. Check it against the label.` : labelCheck(v).ok || labelCheck(v).miss ? READ : 'These numbers don\'t add up, so at least one was probably misread. Compare them with the label, or take the photo again.';
 /* The photos are done: fill in the food. Numbers always come from the label, the name from the online list if it has one, else from the pack. */
@@ -317,7 +345,7 @@ const ACT = {
   link: (d, e) => { if (Bridge.link) { e.preventDefault(); Bridge.link(SRC[d.k][1]); } },
   seg(d) {
     const k = d.k, v = d.v; readForm();
-    if (k === 'theme' || k === 'accent') { S[k] = v; look(); save(); } else if (k === 'place') { if (v === 'home' && !S.home) return open('homekit', { have: ['db', 'bench'] }); S.place = v; save(); return draw(); } else if (k === 'range') { range = +v; return draw(); }
+    if (k === 'theme' || k === 'accent') { S[k] = v; look(); save(); } else if (k === 'place') { if (v === 'home' && !S.home) return open('homekit', { have: ['db', 'bench'] }); S.place = v; save(); return draw(); } else if (k === 'range') { range = +v; return draw(); } else if (k === 'mv') { mv = v; draw(); return scrollTo(0, 0); }
     else if (k.startsWith('feel')) { S.draft.ex[+k.slice(4)].feel = v; save(); }
     else if (F.p && k === 'meal') { F.p.meal = v; F.p.note = F.pnote ?? F.p.note; save(); }
     else if (!stack.length) { S.ask[k] = v; return draw(); }
@@ -372,7 +400,7 @@ const ACT = {
   savedish() { readForm(); if (!need((F.dn || '').trim(), 'Give the dish a name')) return; const t = totals(F.items), w = val(F.cook) || sum(F.items, i => i.g), n = val(F.parts), per = x => r1(x / w * 100), known = F.items.every(i => i.fib != null);
     if (!need(per(t.p) + per(t.c) + per(t.f) <= 101, 'The cooked weight is too low for these ingredients')) return;
     const f = { id: 'm' + uid(), n: F.dn.trim(), brand: 'My dish', k: Math.round(t.k / w * 100), p: per(t.p), c: per(t.c), f: per(t.f), fib: known ? per(sum(F.items, i => i.fib)) : null }; { const t = nuTotals(F.items).filter(d => d.from === F.items.length); if (t.length) f.nu = Object.fromEntries(t.map(d => [d.k, r3(d.v / w * 100)])); } if (n > 0) f.pc = [r1(w / n), 'portion']; S.foods.push(f); save(); stack = stack.filter(s => s.name === 'add'); pickFood(f); },
-  por(d) { readForm(); F.eat = String(r1(val(F.pc) * d.v)); drawSheet(); }, more: () => open('more'), syncinfo: () => open('syncinfo'), signin: () => Bridge.signIn(), syncnow: () => { delete M.err; syncNow(); if (!ready) draw(); },
+  por(d) { readForm(); F.eat = String(r1(val(F.pc) * d.v)); drawSheet(); }, syncinfo: () => open('syncinfo'), signin: () => Bridge.signIn(), syncnow: () => { delete M.err; syncNow(); if (!ready) draw(); },
   signout() { Bridge.signOut(); clearTimeout(syncT); M = freshSync(); checked = false; marks(); if (Bridge.pc) return; drawSheet(); toast('Signed out. Your phone keeps everything.'); },
   widgets: () => open('widgets'), pin: d => Bridge.pin(d.v),
   plateinfo: () => open('plateinfo'), platekey: () => Bridge.plateKey(), plateoff: () => { Bridge.plateOff(); draw(); toast('Switched off, the key is gone'); },

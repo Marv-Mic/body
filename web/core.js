@@ -463,6 +463,7 @@ function volume(S, from, to) {
 const SRC = {
   morton: ['Morton 2018, 49 studies', 'https://pubmed.ncbi.nlm.nih.gov/28698222/'],
   deficit: ['Refalo 2025, 29 studies', 'https://openrepository.aut.ac.nz/handle/10292/18694'],
+  efsa: ['European Food Safety Authority', 'https://www.efsa.europa.eu/en/topics/topic/dietary-reference-values'],
   who: ['World Health Organization', 'https://www.who.int/news-room/fact-sheets/detail/healthy-diet'],
   acsm: ['American College of Sports Medicine, 2026', 'https://acsm.org/resistance-training-guidelines-update-2026/'],
   sets: ['Pelland 2024, 67 studies', 'https://sportrxiv.org/index.php/server/preprint/view/460'],
@@ -506,6 +507,7 @@ function whatFits(S, today) {
 }
 const findFood = (S, id) => S.foods.find(f => f.id === id && !f.gone) || FOODS.find(f => f.id === id);
 
+const listAnd = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l.join('');
 function coach(S, today) {
   const tips = [], add = (p, t, b, src) => tips.push({ p, t, b, src }), plan = planFor(S, today), y = addDays(today, -1);
   const b = burn(S, today), wk = fullDays(S, addDays(today, -7), y), goal = plan.goal;
@@ -528,6 +530,8 @@ function coach(S, today) {
     if (k < plan.k * 0.75) add(82, 'You are eating well under your target', `About ${r10(plan.k - k)} kcal a day under. If you forgot to log some meals, mark those days as incomplete so they don't confuse the plan. If not, eat more: a bigger gap costs muscle and energy to train.`);
     const all = wk.flatMap(d => d.l), known = sum(all.filter(x => x.fib != null), x => x.k) / Math.max(1, sum(all, x => x.k));
     const fib = sum(all, x => x.fib || 0) / wk.length;
+    const lack = nuShort(nuWeek(S, today)).filter(d => d.is === 'low' && !['fib', 'vd'].includes(d.k)).slice(0, 3);
+    if (lack.length) { const d = lack[0], i = nuIdeas(S, d.k, d.need); add(44, `Low in ${listAnd(lack.map(d => nuLow(d.n)))}`, `Your food gave you about ${nuFmt(d.v)} ${d.u} of ${nuLow(d.n)} a day and ${nuFmt(d.need)} is advised.${i.length ? ` Good sources: ${listAnd(i.map(x => x.food.n.split(',')[0].toLowerCase()))}.` : ''} The Macros page has the rest.`, 'efsa'); }
     if (known > 0.8 && fib < 22) add(45, 'More fibre would help', `You get about ${Math.round(fib)} g a day and 25 g is the minimum advised. Beans, oats, wholemeal bread, fruit and vegetables add it fastest, and they keep you full.`, 'who');
     const m4 = fullDays(S, addDays(today, -28), y), we = m4.filter(d => [0, 6].includes((dayNo(d.d) + 4) % 7)), wd = m4.filter(d => !we.includes(d));
     if (we.length >= 4 && wd.length >= 8 && avg(we, d => d.k) - avg(wd, d => d.k) > 400) add(goal === 'build' ? 20 : 60, 'Weekends undo part of the week', `You eat about ${r10(avg(we, d => d.k) - avg(wd, d => d.k))} kcal more on a Saturday or Sunday than on a weekday. That is fine if you plan for it; otherwise it slows you down.`);

@@ -17,7 +17,7 @@ def more(r, desc):
     if desc.startswith(('Bread, white', 'Bread, french', 'Croissants')): skip |= {'fe', 'b1', 'b2', 'b3', 'b9'}
     d = {k: float(f'{num(r[c]):.3g}') for k, c in COL.items() if r[c] and k not in skip}
     if r[15]: d['salt'] = float(f'{num(r[15]) * 2.5 / 1000:.2g}')
-    return {k: int(v) if v == int(v) else v for k, v in d.items() if v}
+    return {k: int(v) if v == int(v) else v for k, v in d.items()}      # a real zero stays, so "none" and "not known" can be told apart
 res, bad = [], []
 for l in open(lst, encoding='utf-8'):
     name, alias, desc, piece = l.rstrip('\n').split('|')

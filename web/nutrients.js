@@ -20,7 +20,7 @@ const nuIt = x => x.nu || (FRESH[x.fid] ? nuScale(FRESH[x.fid].nu, x.g / 100) : 
 const FRESH = Object.fromEntries(FOODS.filter(f => f.nu).map(f => [f.id, f]));
 function nuTotals(l) {
   l = l.map(x => ({ nu: nuIt(x) }));
-  return NUT.map(d => { const w = l.filter(x => x.nu && x.nu[d.k] != null); return { ...d, v: sum(w, x => x.nu[d.k]), from: w.length }; }).filter(x => x.from);
+  return NUT.map(d => { const w = l.filter(x => x.nu && x.nu[d.k] != null); return { ...d, v: sum(w, x => x.nu[d.k]), from: w.filter(x => x.nu[d.k]).length }; }).filter(x => x.from);
 }
 /* The unit or a comma is easily misread (µg as mg). The % of the daily reference next to it settles it. */
 function nuFix(d, grams, pct) {
@@ -60,3 +60,50 @@ function readMore(rows, gap) {
 /* What a reading knows beyond the main numbers. */
 const nuOf = v => { const o = { ...(v.nu || {}) }; for (const k of ['sat', 'sug', 'salt']) if (v[k] != null) o[k] = v[k]; return o; };
 const nuOff = n => { const o = {}; for (const d of NUT) { const v = n[d.off + '_100g']; if (v != null && v !== '' && isFinite(v)) o[d.k] = r3(+v / GRAMS[d.u]); } return o; };
+
+/* What an adult needs in a day from food: EFSA's reference values, men then women. Vitamin B1 and niacin go by calories, iron by age.
+   EFSA's safe sodium intake is 5 g of salt; the saturated fat ceiling (10% of calories) is the World Health Organization's. */
+const DAILY = { fib: [25, 25], va: [750, 650], vc: [110, 95], vd: [15, 15], ve: [13, 11], vk: [70, 70], b2: [1.6, 1.6], b6: [1.7, 1.6], b9: [330, 330], b12: [4, 4], b5: [5, 5], bio: [40, 40],
+  ca: [950, 950], fe: [11, 16], mg: [350, 300], zn: [11.7, 9.3], k: [3500, 3500], ph: [550, 550], i: [150, 150], se: [70, 70], cu: [1.6, 1.3], mn: [3, 3], mo: [65, 65] };
+const FIB = { k: 'fib', n: 'Fibre', u: 'g' };
+const nuLimits = { salt: () => 5, sat: k => k * 0.1 / 9 };
+function nuNeed(key, S, kcal, today) {
+  const w = S.profile && S.profile.sex === 'f' ? 1 : 0;
+  if (key === 'b1') return kcal * 0.004184 * 0.1; if (key === 'b3') return kcal * 0.004184 * 1.6;
+  if (key === 'fe' && w && +today.slice(0, 4) - S.profile.born >= 51) return 11;
+  return DAILY[key] ? DAILY[key][w] : null;
+}
+/* Averages per day over the given days, for everything the foods list. `cover` is the share of the calories whose food lists that nutrient.
+   A verdict needs that share to be high: what isn't on a label isn't zero, so the known amount is only a minimum. */
+const COVER = 0.8;
+function nuReport(S, days, kcal, today) {
+  const n = days.length || 1, all = days.flatMap(d => d.l).map(x => ({ x, nu: { ...(nuIt(x) || {}), ...(x.fib != null ? { fib: x.fib } : {}) } })), tk = sum(all, a => a.x.k) || 1, prot = sum(all, a => a.x.p) / n;
+  return [FIB, ...NUT].map(d => {
+    const w = all.filter(a => a.nu[d.k] != null), known = sum(w, a => a.nu[d.k]) / n, by = {}; for (const a of w) if (a.nu[d.k]) by[a.x.n] = (by[a.x.n] || 0) + a.nu[d.k] / n;
+    const v = known + (d.k === 'b3' ? prot / 6 : 0), cover = w.length ? Math.min(1, sum(w, a => a.x.k) / tk) : 0, max = nuLimits[d.k] ? nuLimits[d.k](kcal) : null, need = max ? null : nuNeed(d.k, S, kcal, today);      // the body makes niacin from protein, about 1 mg from 6 g
+    const est = d.k === 'b3' ? known / (cover || 1) + prot / 6 : v / (cover || 1); let is = null;
+    if (max) is = v > max * 1.1 ? 'over' : cover >= COVER ? 'ok' : 'unk';
+    else if (need) is = v >= need * 0.9 ? 'ok' : cover < COVER ? 'unk' : est >= need * 0.9 ? 'ok' : est >= need * 0.7 ? 'bit' : 'low';
+    return { ...d, v, cover, need, max, is, est, top: Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, x]) => ({ n, v: x })) };
+  }).filter(d => (d.k !== 'na') && (d.need || d.max || d.v));
+}
+const nuLow = n => { n = n.replace(/ \(.*/, ""); return n[0].toLowerCase() + n.slice(1); };
+const NUDAYS = 3, nuDays = (S, today) => fullDays(S, addDays(today, -7), addDays(today, -1));
+const nuWeek = (S, today) => { const d = nuDays(S, today); return d.length >= NUDAYS ? nuReport(S, d, planFor(S, today).k, today) : []; };
+const nuShort = l => l.filter(d => d.is === 'low' || d.is === 'bit').sort((a, b) => a.est / a.need - b.est / b.need);
+/* Foods that help with one nutrient, in a portion people really eat. Foods they already eat come first when they do the job. */
+const NOTIDEA = /(^(Potato|Sweet potato|Pumpkin|Aubergine|Green beans|Flour|Sugar|Garlic|Butter|Cola|Beer|Wine|Bacon|Ham|Crisps|Croissant|Milk choc|Dark choc|Ice cream|Mayo|Coffee|Honey|Jam)(?!.*(boiled|baked)))|uncooked|(pasta|rice|Lentils|Couscous).*\bdry$/i;
+function usualG(f) {
+  if (f.pc) return f.pc[0]; const m = /^u(05|23|10|15|17)\d/.test(f.id);
+  return /^milk|juice/i.test(f.n) ? 200 : f.f > 90 ? 14 : /chia|flax/i.test(f.n) ? 15 : /lettuce|rocket|spinach, raw|kale/i.test(f.n) ? 50 : m ? 120 : f.k >= 230 ? 30 : 100;
+}
+function nuIdeas(S, key, need, n = 3) {
+  const val = f => key === 'fib' ? f.fib : (f.nu || {})[key], out = [];
+  for (const f of [...S.foods.filter(f => !f.gone), ...FOODS]) {
+    if (/^u\d/.test(f.id) && (NOTIDEA.test(f.n) || /^u(05|23|10|15|17)\d.*/.test(f.id) && /\braw\b/.test(f.n))) continue;
+    const g = usualG(f), v = (val(f) || 0) * g / 100; if (v < need * 0.1) continue;
+    out.push({ food: f, g, v, s: Math.min(v / need, 1) * (S.used[f.id] ? 1.6 : 1) });
+  }
+  const kind = f => f.n.split(/[ ,]/)[0].toLowerCase(), seen = new Set();
+  return out.sort((a, b) => b.s - a.s).filter(x => !seen.has(kind(x.food)) && seen.add(kind(x.food))).slice(0, n);
+}
