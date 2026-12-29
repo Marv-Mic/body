@@ -293,7 +293,7 @@ function tickRest() {
 
 /* ---------- actions ---------- */
 const start = (name, plan, ex) => { S.draft = { id: uid(), name, plan, d: today(), t0: Date.now(), cur: 0, ex: ex.map(mkEx) }; save(); stack = []; draw(); open('work'); };
-function mkEx(e) { const t = nextLift(S, e.n, today(), e), l = past(S, e.n).pop(); return { n: e.n, ...rg(e), rest: e.rest || restFor(e.n, rg(e).lo), why: (e.from ? `Instead of ${e.from.toLowerCase()} here. ` : '') + t.why, last: l ? l.sets : null, sets: Array.from({ length: e.sets || 3 }, () => ({ kg: t.kg, r: t.r })) }; }
+function mkEx(e) { const t = nextLift(S, e.n, today(), e), l = past(S, e.n).pop(); return { n: e.n, ...rg(e), rest: e.rest || restFor(e.n, rg(e).lo), why: (e.from ? `Instead of ${e.from.toLowerCase()} here. ` : '') + t.why, last: l ? l.sets : null, sets: Array.from({ length: S.profile && S.profile.aim ? Math.max(1, Math.round((e.sets || 3) * rampOf(S, today()))) : e.sets || 3 }, () => ({ kg: t.kg, r: t.r })) }; }
 /* First change to a coach-made plan turns it into his own copy. */
 function mine() { if (!S.train.custom) S.train.custom = routine(S.train).map(w => ({ n: w.n, ex: w.ex.map(e => ({ ...e })) })); return S.train.custom; }
 const move = (l, i, d) => { const j = i + d; if (j >= 0 && j < l.length) [l[i], l[j]] = [l[j], l[i]]; return clamp(j, 0, l.length - 1); };
@@ -578,6 +578,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id
 setInterval(() => { if (!document.hidden && !going && S) later(0); }, Bridge.pc ? 20000 : 60000);
 if (Bridge.pc) { addEventListener('beforeunload', e => { if (Bridge.syncOn() && dirty()) e.preventDefault(); }); document.addEventListener('visibilitychange', () => { if (!document.hidden) later(50); }); }
 /*DESK*/
+/*GUIDE*/
 let wide = DESK();
 addEventListener('resize', () => { if (S && wide !== DESK()) { wide = DESK(); draw(); } document.querySelectorAll('svg.ch').forEach(s => CHART[s.dataset.c](s)); });
 App.load(Bridge.load());

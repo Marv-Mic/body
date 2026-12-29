@@ -465,6 +465,8 @@ function fillGaps(S, R, cap = 999) {
 function nextLift(S, name, today, range) {
   const x = { ...(EX[name] || S0), ...(range && range.lo ? { lo: range.lo, hi: range.hi } : {}) }, h = past(S, name), l = h[h.length - 1];
   const say = (kg, r, why) => ({ kg, r, why });
+  const told = !l && x.step && ((S.profile || {}).aim || {}).now || {};      // what he said he lifts now
+  if (told[name]) { const m = told[name], k = Math.floor(oneMax(m) / (1 + (x.lo + 3) / 30) / x.step) * x.step; if (k > 0) return say(k, x.lo, `From the ${m.kg} kg x ${m.r} you told me, with a few reps to spare.`); }
   if (!l) return say(x.step ? null : 0, x.lo, x.step ? `First time: pick a weight you could lift about ${x.hi + 2} times.` : `First time: stop about 2 short of your limit.`);
   const kg = Math.max(...l.sets.map(s => s.kg)), top = l.sets.filter(s => s.kg === kg), low = Math.min(...top.map(s => s.r)), step = x.step || 2.5;
   const round = v => Math.max(0, Math.round(v / step) * step);
