@@ -10,5 +10,6 @@
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="body.json" />
+        <include domain="file" path="progress/" />
     </device-transfer>
 </data-extraction-rules>
