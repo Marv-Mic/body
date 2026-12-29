@@ -172,3 +172,4 @@ test('Maltese foods: numbers add up, found in both spellings, sized by what one 
   const p=FOODS.find(f=>f.id==='e01');A.equal(amount(sized(p,75),150),'2 pastizzi (150 g)');A(!nuIdeas(S,'fib',25,50).some(x=>x.food.est));
   const i=mealItems(S,{items:[{n:'x',fid:'e09',g:120,one:30}]})[0];A.equal(i.amt,'4 rolls (120 g)');A.equal(i.k,474)});
 console.log(n,'passed');
+test('every page is valid once its files are joined',()=>{const cp=require('child_process'),os=require('os'),path=require('path'),d=fs.mkdtempSync(path.join(os.tmpdir(),'pg'));for(const k of['phone','pc','desk','preview']){const o=path.join(d,k+'.html');cp.execFileSync('python3',[path.join(__dirname,'build.py'),k,o]);const s=fs.readFileSync(o,'utf8'),i=s.lastIndexOf('<script>')+8;new vm.Script(s.slice(i,s.lastIndexOf('</script>')),{filename:k})}});
