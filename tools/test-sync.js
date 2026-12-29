@@ -9,6 +9,7 @@ const dev=g=>({S:blank(),M:freshSync(),checked:false,http:g.http,
  async sync(now){await this.take(await this.ask(now),now)}});
 const view=d=>JSON.stringify([...records(d.S)].sort()),T0=Date.now()-1e9,uid=i=>(T0+i*7e6).toString(36)+'x'+i;
 
+test('the coach plan reaches the other device, answers and phase included',async()=>{const g=fake(),a=dev(g),b=dev(g);a.S.profile={goal:'lose',pace:'normal',aim:{look:'greek',phase:'lean',up:['side','chest'],now:{Deadlift:{kg:140,r:1}},later:{sets:'2027-01-01'}}};await a.sync(T0);await b.sync(T0+9e3);A.deepEqual(b.S.profile,a.S.profile);b.S.profile.aim.phase='hold';b.S.profile.goal='keep';await b.sync(T0+2e4);await a.sync(T0+3e4);A.equal(a.S.profile.aim.phase,'hold')});
 test('random use on both, offline spells, lost answers, both saving at once: nothing lost, nothing doubled',async()=>{for(let round=0;round<(fake().host?4:40);round++){const g=fake(),D=[dev(g),dev(g)];let t=T0,id=0;const truth=new Map();
   for(let i=0;i<120;i++){t+=1000+R(5000);const d=D[R(2)],S=d.S,a=R(10);
     if(a<4){const x={id:uid(id++),d:'2026-12-'+(10+R(9)),n:'Food "'+id,g:R(300),k:R(500)};S.log.push(x);truth.set(x.id,1)}
