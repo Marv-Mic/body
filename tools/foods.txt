@@ -165,3 +165,181 @@ Puff pastry, baked|sfoglia|Puff pastry, frozen, ready-to-bake, baked|
 Pizza, cheese and tomato|margherita|Fast Food, Pizza Chain, 14" pizza, cheese topping, regular crust|107 slice
 Chips, fried|fries patata moqlija|Fast foods, potato, french fried in vegetable oil|
 Tomato paste|kunserva|Tomato products, canned, paste, without salt added|
+Chocolate cake, frosted|torta cioccolato|Cake, chocolate, commercially prepared with chocolate frosting, in-store bakery|100 slice
+Cheesecake||Cheesecake commercially prepared|
+Brownie|chocolate|Cookies, brownies, commercially prepared|60 brownie
+Muffin, blueberry||Muffins, blueberry, commercially prepared (Includes mini-muffins)|100 muffin
+Doughnut|donut krapfen|Doughnuts, yeast-leavened, glazed, enriched (includes honey buns)|60 doughnut
+Chocolate chip cookie|biscuit|MOTHER'S, Chocolate Chip Cookies|20 cookie
+Apple pie|tart torta|Pie, apple, prepared from recipe|125 slice
+Lemon meringue pie|tart|Pie, lemon meringue, prepared from recipe|125 slice
+Cinnamon roll|danish pastry bun|Sweet rolls, cinnamon, commercially prepared with raisins|90 roll
+Eclair, cream filled|profiterole choux|Cream puff, eclair, custard or cream filled, iced|90 eclair
+Waffle||Waffles, plain, prepared from recipe|75 waffle
+French toast|eggy bread|French toast, frozen, ready-to-heat|60 slice
+Bagel||Bagels, plain, enriched, without calcium propionate (includes onion, poppy, sesame)|90 bagel
+English muffin|breakfast muffin|English muffins, plain, enriched, without calcium propionate(includes sourdough)|57 muffin
+Crackers|cream crackers saltines|Crackers, saltines (includes oyster, soda, soup)|4 cracker
+Crispbread, rye|ryvita wasa|Crackers, crispbread, rye|10 slice
+Rice cakes||Snacks, rice cakes, brown rice, multigrain|9 rice cake
+Granola bar|cereal bar oat bar|Snacks, granola bars, hard, plain|28 bar
+Granola||Cereals ready-to-eat, granola, homemade|
+Muesli||Cereals ready-to-eat, KELLOGG, KELLOGG'S MUESLIX|
+Corn flakes|cereal kelloggs|Cereals ready-to-eat, KELLOGG, KELLOGG'S Corn Flakes|
+Cheerios|cereal hoops|Cereals ready-to-eat, GENERAL MILLS, CHEERIOS|
+Bran flakes|cereal|Cereals ready-to-eat, POST Bran Flakes|
+Weetabix|wheat biscuits cereal|Cereals ready-to-eat, WEETABIX whole grain cereal|19 biscuit
+Rice pudding|ross bil-halib|Puddings, rice, ready-to-eat|
+Jelly|gelatine dessert|Gelatin desserts, dry mix, prepared with water|
+Frozen yogurt||Frozen yogurts, vanilla, soft-serve|
+Cream, double or whipping|panna krema|Cream, fluid, heavy whipping|
+Cream, single or cooking|panna cucina|Cream, fluid, light (coffee cream or table cream)|
+Whipped cream, from a can|squirty|Cream, whipped, cream topping, pressurized|
+Sour cream|creme fraiche|Cream, sour, cultured|
+Soy milk, unsweetened|soya milk|Soymilk (all flavors), unsweetened, with added calcium, vitamins A and D|
+Almond milk, unsweetened|plant milk|Beverages, almond milk, unsweetened, shelf stable|
+Coconut milk, for cooking||Nuts, coconut milk, raw (liquid expressed from grated meat and water)|
+Chocolate milk||Milk, chocolate, fluid, commercial, whole, with added vitamin A and vitamin D|
+Hot chocolate, with milk|cocoa|Milk, chocolate beverage, hot cocoa, homemade|
+Milkshake|frappe|Milk shakes, thick vanilla|
+Fruit yogurt, low fat||Yogurt, fruit, low fat, 9 grams protein per 8 ounce|150 pot
+Kefir, plain||Kefir, lowfat, plain, LIFEWAY|
+Condensed milk, sweetened||Milk, canned, condensed, sweetened|
+Evaporated milk||Milk, canned, evaporated, with added vitamin A|
+Soy sauce||Soy sauce made from soy and wheat (shoyu)|
+Teriyaki sauce||Sauce, teriyaki, ready-to-serve|
+Oyster sauce||Sauce, oyster, ready-to-serve|
+Hoisin sauce|plum sauce|Sauce, hoisin, ready-to-serve|
+Fish sauce||Sauce, fish, ready-to-serve|
+Salsa|tomato dip|USDA Commodity, salsa|
+Caesar dressing||Salad dressing, caesar dressing, regular|
+Ranch dressing||Salad dressing, ranch dressing, regular|
+Burger sauce|thousand island cocktail marie rose|Salad dressing, thousand island, commercial, regular|
+Salad dressing, oil and vinegar|vinaigrette italian|Salad dressing, italian dressing, commercial, regular|
+Balsamic vinegar|glaze|Vinegar, balsamic|
+Maple syrup|pancake golden syrup|Syrups, maple|
+Chocolate syrup|topping|Beverages, chocolate syrup|
+Chocolate hazelnut spread|nutella|Chocolate-flavored hazelnut spread|
+Tahini|sesame paste|Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)|
+Almond butter|nut butter|Nuts, almond butter, plain, without salt added|
+Chilli con carne|chili beans mince|Chili con carne with beans, canned entree|
+Mac and cheese|macaroni|Macaroni and cheese, frozen entree|
+Hash brown||McDONALD'S, Hash Brown|55 hash brown
+Onion rings||Restaurant, family style, onion rings|
+Pickled gherkins|pickles cornichons|Pickles, cucumber, dill or kosher dill|
+Sauerkraut||Sauerkraut, canned, solids and liquids|
+Kimchi||Cabbage, kimchi|
+Jalapeno|chilli hot pepper|Peppers, jalapeno, raw|
+Capers|kappar|Capers, canned|
+Leeks, boiled|kurrat|Leeks, (bulb and lower leaf-portion), cooked, boiled, drained, without salt|
+Fennel, raw|bużbież|Fennel, bulb, raw|
+Brussels sprouts, boiled||Brussels sprouts, cooked, boiled, drained, without salt|21 sprout
+Turnip, boiled|swede gidra|Turnips, cooked, boiled, drained, without salt|
+Radish|ravanell|Radishes, raw|
+Edamame||Edamame, frozen, prepared|
+Tempeh||Tempeh|
+Crab, cooked|granc|Crustaceans, crab, blue, cooked, moist heat|
+Lobster, cooked|awwista|Crustaceans, lobster, northern, cooked, moist heat|
+Mussels, cooked|masklu cozze|Mollusks, mussel, blue, cooked, moist heat|
+Clams, cooked|vongole gandoffli|Mollusks, clam, mixed species, cooked, moist heat|
+Scallops, cooked||Mollusks, scallop, (bay and sea), cooked, steamed|
+Oysters, cooked||Mollusks, oyster, Pacific, cooked, moist heat|25 oyster
+Trout, cooked||Fish, trout, mixed species, cooked, dry heat|
+Anchovies in oil, drained|inċova|Fish, anchovy, european, canned in oil, drained solids|4 fillet
+Mackerel, cooked|pizzintun kavalli|Fish, mackerel, Atlantic, cooked, dry heat|
+Swordfish, cooked|pixxispad|Fish, swordfish, cooked, dry heat|
+Tuna steak, cooked|tonn fresh|Fish, tuna, yellowfin, fresh, cooked, dry heat|
+Octopus, cooked|qarnit|Mollusks, octopus, common, cooked, moist heat|
+Fried calamari|squid rings klamari|Mollusks, squid, mixed species, cooked, fried|
+Fried breaded prawns|scampi tempura shrimp|Crustaceans, shrimp, mixed species, cooked, breaded and fried|
+Fish fingers|fish sticks|Fish, fish sticks, frozen, prepared|28 finger
+Battered fish, fried|fish and chips|Restaurant, family style, fish fillet, battered or breaded, fried|
+Tuna salad, with mayo||Fish, tuna salad|
+Beef brisket, braised|pot roast stew meat|Beef, New Zealand, imported, brisket navel end, separable lean only, cooked, braised|
+Steak, fatty cut, cooked|ribeye t-bone|Beef, tenderloin, steak, separable lean and fat, trimmed to 1/8" fat, choice, cooked, broiled|
+Fillet steak, cooked|tenderloin tagliata|Beef, tenderloin, steak, separable lean only, trimmed to 1/8" fat, select, cooked, broiled|
+Beef short ribs, braised||Beef, rib, shortribs, separable lean only, choice, cooked, braised|
+Veal, roasted|vitella|Veal, loin, separable lean only, cooked, roasted|
+Beef liver, fried|fwied|Beef, variety meats and by-products, liver, cooked, pan-fried|
+Chicken liver, fried|fwied tat-tigieg|Chicken, liver, all classes, cooked, pan-fried|
+Goat meat, roasted|mogħża|Game meat, goat, cooked, roasted|
+Turkey mince, cooked|ground turkey chicken mince|Ground turkey, cooked|
+Corned beef|bully beef tinned|Beef, cured, corned beef, brisket, cooked|
+Pastrami||Beef, cured, pastrami|
+Chorizo|spicy sausage|Chorizo, pork and beef|
+Turkey ham slices|deli chicken slices|Turkey ham, sliced, extra lean, prepackaged or deli-sliced|
+Pâté|liver pate|Pate, liver, not specified, canned|
+Beef jerky|biltong|Snacks, beef jerky, chopped and formed|
+Brie or camembert||Cheese, brie|
+Blue cheese|gorgonzola stilton roquefort|Cheese, blue|
+Emmental or Swiss cheese|gruyere|Cheese, swiss|
+Provolone|scamorza|Cheese, provolone|
+Processed cheese|cheese spread triangles american|Cheese spread, pasteurized process, American|17 triangle
+Apricot|berquq|Apricots, raw|35 apricot
+Plum|għanbaqra|Plums, raw|66 plum
+Cherries|ċirasa|Cherries, sweet, raw|8 cherry
+Blackberries|tut|Blackberries, raw|
+Grapefruit||Grapefruit, raw, white, all areas|246 grapefruit
+Papaya||Papayas, raw|
+Passion fruit||Passion-fruit, (granadilla), purple, raw|18 passion fruit
+Dried cranberries||Cranberries, dried, sweetened|
+Dried apricots||Apricots, dried, sulfured, uncooked|8 apricot
+Prunes|dried plums|Plums, dried (prunes), uncooked|9.5 prune
+Dried figs|tin niexef|Figs, dried, uncooked|8 fig
+Desiccated coconut|coconut flakes|Nuts, coconut meat, dried (desiccated), not sweetened|
+Apple sauce||Applesauce, canned, sweetened, with salt|
+Pecans||Nuts, pecans|1.5 pecan
+Macadamia nuts||Nuts, macadamia nuts, raw|
+Brazil nuts||Nuts, brazilnuts, dried, unblanched|5 nut
+Pine nuts|pinoli|Nuts, pine nuts, dried|
+Sunflower seeds||Seeds, sunflower seed kernels, dried|
+Pumpkin seeds|żerriegħa|Seeds, pumpkin and squash seed kernels, dried|
+Sesame seeds|ġunġlien|Seeds, sesame seeds, whole, dried|
+Trail mix|nuts and raisins|Snacks, trail mix, regular|
+Marshmallows||Candies, marshmallows|7 marshmallow
+Caramels|toffee|Candies, caramels|10 sweet
+Hard sweets|candy lollipop|Candies, hard|5 sweet
+Snickers||Candies, MARS SNACKFOOD US, SNICKERS Bar|50 bar
+KitKat||Candies, KIT KAT Wafer Bar|41.5 bar
+Twix||Candies, MARS SNACKFOOD US, TWIX Caramel Cookie Bars|50 pack
+White chocolate||Candies, white chocolate|
+Chocolate peanuts|m&m's|Candies, milk chocolate coated peanuts|
+Pretzels||Snacks, pretzels, hard, plain, salted|
+Tortilla chips|doritos nachos|Tortilla chips, yellow, plain, salted|
+Nachos with cheese||Fast foods, nachos, with cheese|
+Popcorn, with oil|salted cinema|Snacks, popcorn, oil-popped, white popcorn, salt added|
+Popcorn, caramel|sweet|Snacks, popcorn, caramel-coated, without peanuts|
+Lemonade, fizzy|sprite 7up fanta soft drink|Beverages, carbonated, lemon-lime soda, no caffeine|
+Tonic water||Beverages, carbonated, tonic water|
+Energy drink|red bull monster|Beverages, Energy drink, RED BULL|
+Tea, black or green, plain|te|Beverages, tea, black, brewed, prepared with tap water|
+Spirits|gin vodka rum whisky|Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof|
+Cocktail|sour mojito margarita|Alcoholic beverage, whiskey sour|
+Pina colada|cocktail|Alcoholic beverage, pina colada, prepared-from-recipe|
+Liqueur|limoncello amaretto|Alcoholic beverage, liqueur, coffee, 63 proof|
+Cider|alcoholic apple|Beverages, AMBER, hard cider|
+Beer, light||Alcoholic beverage, beer, light|
+Fried rice, takeaway|egg chinese cantonese|Restaurant, Chinese, fried rice, without meat|
+Sweet and sour chicken, takeaway|chinese|Restaurant, Chinese, sweet and sour chicken|
+Kung pao chicken, takeaway|chinese cashew|Restaurant, Chinese, kung pao chicken|
+Lemon chicken, takeaway|chinese|Restaurant, Chinese, lemon chicken|
+Chow mein, vegetable|lo mein stir fried noodles chinese|Restaurant, Chinese, vegetable lo mein, without meat|
+Spring roll, fried|egg roll|Egg rolls, vegetable, frozen, prepared|60 roll
+Quesadilla, with chicken|mexican|Fast foods, quesadilla, with chicken|
+Pizza, pepperoni|salami|PIZZA HUT 12" Pepperoni Pizza, Pan Crust|107 slice
+Pizza, meat and vegetables|capricciosa|Fast Food, Pizza Chain, 14" pizza, meat and vegetable topping, regular crust|115 slice
+Rice noodles, cooked||Rice noodles, cooked|
+Soba noodles, cooked|buckwheat|Noodles, japanese, soba, cooked|
+Barley, cooked|xgħir|Barley, pearled, cooked|
+Buckwheat, cooked||Buckwheat groats, roasted, cooked|
+Wild rice, cooked||Wild rice, cooked|
+Millet, cooked||Millet, cooked|
+Sticky rice, cooked|sushi rice glutinous|Rice, white, glutinous, unenriched, cooked|
+Rye bread|pumpernickel|Bread, rye|32 slice
+Multigrain bread|seeded granary|Bread, multi-grain (includes whole-grain)|30 slice
+Raisin bread|fruit loaf|Bread, raisin, enriched|26 slice
+Focaccia||Focaccia, Italian flatbread, plain|
+Naan|indian flatbread|Bread, naan, plain, commercially prepared, refrigerated|90 naan
+Stuffing, bread|sage onion|Bread stuffing, bread, dry mix, prepared|
+Coconut oil||Oil, coconut|
+Lard|xaħam|Lard|
