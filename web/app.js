@@ -29,7 +29,7 @@ let glanced; function glance() { const j = JSON.stringify(widgetData(S, today())
 
 /* ---------- phone and PC ---------- */
 const SERR = { offline: 'No internet, so it waits', key: 'The PC page no longer knows this phone. Connect it again.', clock: 'Check the date and time on this device', busy: 'Google is busy, trying again soon', script: 'The PC page isn\'t answering', bad: 'The PC page refused an entry', code: 'That code is old or isn\'t from your PC page. Make a new one there.' };
-const ALL = Bridge.pc ? Object.keys(SYNC) : undefined; let M = freshSync(ALL), syncT, going = null, turn = 0, asked = 0, pull = false, ready = !Bridge.pc;
+let M = freshSync(), syncT, going = null, turn = 0, asked = 0, pull = false, ready = !Bridge.pc;
 const marks = () => Bridge.syncSave(JSON.stringify(M)), dirty = () => Object.values(M.b).some(b => !b[2]);
 function later(ms = 700) { if (!Bridge.syncOn()) return; clearTimeout(syncT); syncT = setTimeout(syncNow, ms); }
 function syncNow() {
@@ -397,7 +397,7 @@ const ACT = {
 
 /* ---------- from the phone ---------- */
 const App = {
-  load(s) { let lost = !s; try { S = { ...EMPTY(), ...(s ? JSON.parse(s) : {}) }; } catch (e) { S = EMPTY(); lost = true; } try { M = { ...freshSync(ALL), ...JSON.parse(Bridge.syncLoad() || '{}') }; } catch (e) { M = freshSync(ALL); } if (lost) M = freshSync(M.what); M.last || delete M.err; Object.assign(EX, S.exs); LIMITS = S.limits; look(); draw(); glance(); Bridge.platesKeep(S.plates.map(p => p.id)); if (S.profile) retryPlates(); later(50); },
+  load(s) { let lost = !s; try { S = { ...EMPTY(), ...(s ? JSON.parse(s) : {}) }; } catch (e) { S = EMPTY(); lost = true; } try { M = { ...freshSync(), ...JSON.parse(Bridge.syncLoad() || '{}') }; } catch (e) { M = freshSync(); } if (lost) M = freshSync(M.what); M.last || delete M.err; Object.assign(EX, S.exs); LIMITS = S.limits; look(); draw(); glance(); Bridge.platesKeep(S.plates.map(p => p.id)); if (S.profile) retryPlates(); later(50); },
   label(j) { const r = JSON.parse(j); if (r.error) return toast(r.error); const v = readLabel(r.words, r.angle || 0), t = stack[stack.length - 1];
     if (v.k == null && v.p == null && v.c == null) return toast('Couldn\'t read a nutrition table there. Get closer, fill the photo with the table and avoid glare.');
     const f = { n: F.n || F.q || '', brand: F.brand, code: F.code || S.pending, k: v.k, p: v.p, c: v.c, f: v.f, fib: v.fib, note: 'Read from your photo. Check each number against the label before you save.' }; delete S.pending; if (t && t.name === 'food') stack.pop(); open('food', f); },

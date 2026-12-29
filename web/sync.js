@@ -5,7 +5,7 @@ const SYNC = {
   body: { profile: ['profile', 1], weight: ['weights'], plan: ['plans', 'd'] },
   train: { train: ['train', 1], home: ['home', 1], workout: ['workouts', 'id'], ex: ['exs'], note: ['notes'], limit: ['limits'] }
 };
-const freshSync = what => ({ rev: 0, epoch: '', what: what || ['food'], seen: [], max: 1, b: {}, last: 0 });   // b: key -> [fingerprint, changed at, sent?]
+const freshSync = what => ({ rev: 0, epoch: '', what: what || Object.keys(SYNC), seen: [], max: 1, b: {}, last: 0 });   // b: key -> [fingerprint, changed at, sent?]
 const print = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const kindOf = k => k.slice(0, k.indexOf(':'));
 const groupOf = k => Object.keys(SYNC).find(g => Object.hasOwn(SYNC[g], kindOf(k)));
