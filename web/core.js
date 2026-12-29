@@ -116,8 +116,14 @@ function parseQuery(q) {
   if (g == null) t = t.replace(/\s(\d+(?:[.,]\d+)?)(?:\s*x)?\s/, (_, a) => { n = parseFloat(a.replace(',', '.')); return ' '; });
   return { words: t.split(/[^a-z0-9%]+/).filter(w => w && !['of', 'a', 'the', 'and'].includes(w)), g, n };
 }
-function searchFoods(S, q) {
+/* His usual foods: what he had most often in the last four weeks, and at this meal first of all. */
+function usualFoods(S, l, meal, t) {
+  const from = addDays(t, -28), n = {}; for (const x of S.log) if (x.fid && x.d > from && x.d <= t) n[x.fid] = (n[x.fid] || 0) + (x.meal === meal ? 3 : 1);
+  return l.sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0) || S.used[b.id].t - S.used[a.id].t);
+}
+function searchFoods(S, q, meal, t) {
   const { words, g, n } = parseQuery(q), all = [...S.foods.filter(f => !f.gone), ...FOODS.filter(f => !S.foods.some(o => o.from === f.id))];
+  if (!words.length && meal) return { g, n, list: usualFoods(S, all.filter(f => S.used[f.id]), meal, t).slice(0, 25) };
   if (!words.length) return { g, n, list: all.filter(f => S.used[f.id]).sort((a, b) => S.used[b.id].t - S.used[a.id].t).slice(0, 25) };
   const scored = [];
   for (const [i, f] of all.entries()) {
