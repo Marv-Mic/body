@@ -399,7 +399,7 @@ function swapFor(S, n, have, taken = []) {
 const doneOf = S => S.workouts.slice(S.workouts.findIndex(w => w.id && w.id === S.train.after) + 1).filter(w => w.plan != null).length;
 const easing = S => !!(S.train && S.train.back && S.train.custom && doneOf(S) < S.train.custom.length * 2);
 /* Steady: at least one workout in 7 of the last 8 weeks and 12 in all. A break of 10 weeks was made up in about 5 (Halonen 2024), so by then he is past the easy regain. */
-const steady = (S, today) => { const l = S.workouts.filter(w => w.d > addDays(today, -56) && w.d <= today && w.ex.some(e => e.sets && e.sets.length)); return l.length >= 12 && new Set(l.map(w => Math.floor((dayNo(today) - dayNo(w.d)) / 7))).size >= 7; };
+const steady = (S, today) => { if (easing(S)) return false; const l = S.workouts.filter(w => w.d > addDays(today, -56) && w.d <= today && w.ex.some(e => e.sets && e.sets.length)); return l.length >= 12 && new Set(l.map(w => Math.floor((dayNo(today) - dayNo(w.d)) / 7))).size >= 7; };
 /* A workout as it can be done where he is today. */
 function atPlace(S, ex) {
   if (easing(S)) ex = ex.map(e => ({ ...e, sets: Math.min(2, e.sets) }));
