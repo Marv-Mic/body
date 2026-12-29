@@ -14,7 +14,7 @@ const localDay = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() +
 /* ---------- food totals ---------- */
 const dayLog = (S, d) => S.log.filter(x => x.d === d);
 const totals = l => ({ k: sum(l, x => x.k), p: sum(l, x => x.p), c: sum(l, x => x.c), f: sum(l, x => x.f) });
-const portion = (f, g) => ({ k: Math.round(f.k * g / 100), p: r1(f.p * g / 100), c: r1(f.c * g / 100), f: r1(f.f * g / 100), fib: f.fib == null ? null : r1(f.fib * g / 100) });
+const portion = (f, g) => ({ k: Math.round(f.k * g / 100), p: r1(f.p * g / 100), c: r1(f.c * g / 100), f: r1(f.f * g / 100), fib: f.fib == null ? null : r1(f.fib * g / 100), ...(f.nu ? { nu: nuScale(f.nu, g / 100) } : {}) });
 
 /* ---------- weight ---------- */
 const weighIns = (S, from, to) => Object.keys(S.weights).filter(d => (!from || d >= from) && (!to || d <= to)).sort().map(d => ({ d, x: dayNo(d), kg: S.weights[d] }));
@@ -138,7 +138,7 @@ function searchFoods(S, q) {
    On a round or leaning pack the values sit higher or lower than their names, so it tries a range of
    slopes and keeps the reading that is complete and adds up. */
 const LABEL = {
-  sat: /satur|satt|ges.ttigt|gesatt|verzadigd/, fib: /fibre|fiber|fibra|fibres|ballast|vezel/, sug: /sugar|zuccher|zucker|sucre|azucar|suiker/,
+  sat: /(?<!un|in)satur|(?<!un|mono|poly)satt|ges.ttigt|gesatt|verzadigd/, fib: /fibre|fiber|fibra|fibres|ballast|vezel/, sug: /sugar|zuccher|zucker|sucre|azucar|suiker/,
   p: /protein|proteic|eiwei|eiwit/, c: /carbo|carboid|kohlenhydr|glucid|hidrato|koolhydr/, salt: /\b(salt|sale|salz|sel|sal|zout)\b/,
   f: /\b(fats?|grassi|fett|grasas|vet|lipid\w*|lipidos)\b|matieres grasses/
 };
@@ -147,7 +147,7 @@ function readLabel(words, angle = 0) {
   for (let i = 0; i <= 24; i++) {
     const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, v = readRows(words, angle + d), all = ['k', 'p', 'c', 'f'].every(x => v[x] != null);
     const off = all ? Math.abs(4 * v.p + 4 * v.c + 9 * v.f + 2 * (v.fib || 0) - v.k) / Math.max(v.k, 20) : 0;
-    const s = 10 * ['k', 'p', 'c', 'f'].filter(x => v[x] != null).length + ['sat', 'sug', 'fib', 'salt'].filter(x => v[x] != null).length - Math.min(8, off * 25) - (v.sat > v.f ? 4 : 0) - (v.sug > v.c ? 4 : 0) - Math.abs(d) * 0.1;
+    const s = 10 * ['k', 'p', 'c', 'f'].filter(x => v[x] != null).length + ['sat', 'sug', 'fib', 'salt'].filter(x => v[x] != null).length + 0.5 * Object.keys(v.nu || {}).length - Math.min(8, off * 25) - (v.sat > v.f ? 4 : 0) - (v.sug > v.c ? 4 : 0) - Math.abs(d) * 0.1;
     if (s > top) { top = s; best = v; }
   }
   return comma(best);
@@ -199,11 +199,12 @@ function readRows(words, angle) {
   }
   if (en) out.k = Math.round(en.v);
   else for (const r of rows) { const l = numbers(r).filter(n => n.u === 'kj'); if (l.length) { out.k = Math.round(best(l).v / 4.184); break; } }
-  for (const r of rows) for (const key in LABEL) if (LABEL[key].test(r.p)) {
+  for (const r of rows) for (const key in LABEL) if (LABEL[key].test(r.p) && !/mono|pol[iy]|omega|einfach|mehrfach/.test(r.p)) {
     const n = best(under(numbers(r)).filter(n => n.u !== 'kcal' && n.u !== 'kj' && n.v <= 100));
     if (n && out[key] == null) out[key] = n.v;
     break;
   }
+  const nu = readMore(rows, gap); if (Object.keys(nu).length) out.nu = nu;
   return out;
 }
 /* Name and brand from the front of a pack: big print wins, the upper of the two biggest is usually the brand. Always a guess to check.
