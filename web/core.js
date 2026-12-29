@@ -137,19 +137,56 @@ function searchFoods(S, q) {
    words: [{t, x, y, w, h}] from the phone's text reader, angle in degrees.
    On a round or leaning pack the values sit higher or lower than their names, so it tries a range of
    slopes and keeps the reading that is complete and adds up. */
-const LABEL = {
-  sat: /(?<!un|in)satur|(?<!un|mono|poly)satt|ges.ttigt|gesatt|verzadigd/, fib: /fibre|fiber|fibra|fibres|ballast|vezel/, sug: /sugar|zuccher|zucker|sucre|azucar|suiker/,
-  p: /protein|proteic|eiwei|eiwit/, c: /carbo|carboid|kohlenhydr|glucid|hidrato|koolhydr/, salt: /\b(salt|sale|salz|sel|sal|zout)\b/,
-  f: /\b(fats?|grassi|fett|grasas|vet|lipid\w*|lipidos)\b|matieres grasses/
+const LABEL = {       // English, Italian, German, French, Spanish, Portuguese, Dutch, Nordic, Polish, Czech, Slovak, Slovenian, Croatian, Hungarian, Romanian; accents are gone by now
+  sat: /(?<!un|in)satur|(?<!un|mono|poly)satt|ges.ttigt|gesatt|verzadigd|nasycen|nasyten|zasicen|nasicen|telitett|m[aæ]tt(?:e|a)[dt]|tyydytty|acid\w*\s+(?:gras|gord)|fatty acid|fettsaur|vetzur|fedtsyr|kwasy|kyselin|kiselin|kislin|zsirsav/,
+  fib: /fibre|fiber|fibra|fibres|ballast|vezel|vlaknin|vlakna|b[lł]onnik|\brost|kuitu/, sug: /sugar|zuccher|zucker|sucre|azucar|acucar|suiker|suk{1,2}er|socker|sokeri|cukr|cukier|secer|sladkor|zaharur/,
+  p: /protein|proteic|proteiin|eiwei|eiwit|bia[lł]k|bi[e]?lkovin|bjelancev|beljakov|feherje/, c: /carbo|carboid|kohlenhydr|glucid|h[iy]drat|koolhydr|weglowodan|sacharid/, salt: /\b(salt|sale|salz|sel|sal|zout|sol|sul|sare|suola)\b|\bso\b(?=\s*[<\d])/,
+  f: /\b(fats?|grassi|fett|grasas|vet|vetten|lipid\w*|lipidos|fedt|rasva|tuky|masti|zsir|grasimi)\b|matieres grasses|t[lł]uszcz|mascob/
 };
-function readLabel(words, angle = 0) {
-  let best = null, top = -Infinity;
-  for (let i = 0; i <= 24; i++) {
-    const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, v = readRows(words, angle + d), all = ['k', 'p', 'c', 'f'].every(x => v[x] != null);
-    const off = all ? Math.abs(4 * v.p + 4 * v.c + 9 * v.f + 2 * (v.fib || 0) - v.k) / Math.max(v.k, 20) : 0;
-    const s = 10 * ['k', 'p', 'c', 'f'].filter(x => v[x] != null).length + ['sat', 'sug', 'fib', 'salt'].filter(x => v[x] != null).length + 0.5 * Object.keys(v.nu || {}).length - Math.min(8, off * 25) - (v.sat > v.f ? 4 : 0) - (v.sug > v.c ? 4 : 0) - Math.abs(d) * 0.1;
-    if (s > top) { top = s; best = v; }
+const KEYS = Object.keys(LABEL), MAIN = ['k', 'p', 'c', 'f'], NOTSAT = /mono|pol[iy]|omega|einfach|mehrfach|insat|ungesatt|onverz/;
+const calsOf = v => 4 * v.p + 4 * v.c + 9 * v.f + 2 * (v.fib || 0);
+/* The amounts in a line. The g is easily taken for a 9: "0 g" becomes 09, "5 g" becomes 59. Those carry the other reading as alt. */
+const amounts = p => [...p.replace(/(\d)\s*[,.]\s*(\d)/g, (m, a, b) => (a + '.' + b).padEnd(m.length)).replace(/\bo(?=[.,]\d|\s*[g9q]\b)/g, '0').replace(/(\d ?)q\b/g, '$1g').matchAll(/(\d+(?:\.\d+)?)( 9(?![\d.]|\s*(?:g|mg|%|k)))?\s*(kcal|kj|kg|%|mg|g\b)?/g)].map(m => {
+  const n = m[1], u = m[3], cut = m[2] ? n : !u && /\d\.?9$/.test(n) ? n.slice(0, -1).replace(/\.$/, '') : null, sure = cut != null && (/^0\d/.test(n) || cut === '100');      // no label prints 09 or 1009
+  return { v: +(sure ? cut : n) / (u === 'mg' ? 1000 : 1), u, i: m.index, alt: cut != null && !sure ? +cut : null, sure };
+}).filter(n => n.u !== '%' && n.u !== 'kg');
+const grammes = l => l.filter(n => n.u !== 'kcal' && n.u !== 'kj').map(n => n.v > 100 && n.alt != null ? { ...n, v: n.alt, alt: null, sure: true } : n).filter(n => n.v <= 100);      // 129 g in 100 g can only be 12 g
+/* Which of the two readings: what fits the calories, then what the rest of the label looks like. */
+function nines(out, alt, plainRows) {
+  const ks = Object.keys(alt); if (!ks.length) return out;
+  let best = out, top = Infinity;
+  for (let m = 0; m < 1 << ks.length; m++) {
+    const t = { ...out }; ks.forEach((k, i) => { if (m >> i & 1) t[k] = alt[k]; });
+    const full = MAIN.every(k => t[k] != null), sum = (t.p || 0) + (t.c || 0) + (t.f || 0) + (t.fib || 0) + (t.salt || 0), off = full ? Math.abs(calsOf(t) - t.k) / Math.max(t.k, 20) : 0, n = ks.filter((k, i) => m >> i & 1).length;
+    const s = 100 * Math.max(0, off - 0.03) + (sum > 101 ? 50 : 0) + (t.sat > t.f ? 50 : 0) + (t.sug > t.c ? 50 : 0) + (plainRows ? n : ks.length - n);
+    if (s < top) { top = s; best = t; }
   }
+  return best;
+}
+/* Small packs print the table as one running sentence, or a name over two lines. This follows the words in reading order. */
+function readRunning(rows, k) {
+  const t = rows.map(r => r.p).join(' '), key = new RegExp(KEYS.map(x => `(?<${x}>${LABEL[x].source})`).join('|'), 'g'), names = [...t.matchAll(key)].map(m => ({ i: m.index, e: m.index + m[0].length, k: NOTSAT.test(t.slice(Math.max(0, m.index - 6), m.index + m[0].length + 12)) ? 'x' : KEYS.find(x => m.groups[x] != null) }));
+  const hd = [...t.matchAll(/100\s*(g|ml|9|q)\b/g)].map(m => m.index + m[0].length), from = hd.length && names.some(n => n.i > hd[0]) ? hd[0] : 0, out = { k }, alt = {}; let on = [], got = [];
+  const put = () => { const w = on.filter(x => out[x] == null); on = []; if (w.length && got.length) { if (w.length === 1) set(w[0], got[0]); else if (w.length === got.length) w.forEach((x, i) => set(x, got[i])); } got = []; }, set = (x, n) => { out[x] = n.v; if (n.alt != null) alt[x] = n.alt; };
+  for (const q of [...names, ...grammes(amounts(t)).filter(n => !names.some(o => n.i >= o.i && n.i < o.e))].filter(q => q.i >= from).sort((a, b) => a.i - b.i)) {
+    if (q.k) { if (got.length) put(); if (!on.includes(q.k)) on.push(q.k); } else if (on.length) got.push(q);
+  }
+  put(); delete out.x; return nines(out, alt, false);
+}
+function readLabel(words, angle = 0) {
+  let best = null, top = -Infinity, rows = null, flat = null;
+  for (let i = 0; i <= 24; i++) {
+    const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, [v, rs] = readRows(words, angle + d), all = ['k', 'p', 'c', 'f'].every(x => v[x] != null);
+    flat = flat || rs; const off = all ? Math.abs(4 * v.p + 4 * v.c + 9 * v.f + 2 * (v.fib || 0) - v.k) / Math.max(v.k, 20) : 0;
+    const s = 10 * ['k', 'p', 'c', 'f'].filter(x => v[x] != null).length + ['sat', 'sug', 'fib', 'salt'].filter(x => v[x] != null).length + 0.5 * Object.keys(v.nu || {}).length - Math.min(8, off * 25) - (v.sat > v.f ? 4 : 0) - (v.sug > v.c ? 4 : 0) - Math.abs(d) * 0.1;
+    if (s > top) { top = s; best = v; rows = rs; }
+  }
+  if (best.k != null) for (const q of [rows, flat]) { const v = readRunning(q, best.k), n = o => KEYS.filter(x => o[x] != null).length; if (labelCheck(v).ok && (!labelCheck(best).ok || n(v) > n(best) && ['p', 'c', 'f'].every(x => v[x] === best[x]))) best = { ...best, ...v }; }
+  // "Contains negligible amounts of fat, protein and salt": those are zeros. And when what is listed already makes up all the calories, so is what isn't listed.
+  const all = rows.map(r => r.p).join(' '), no = /trascurabil|negligible|insignific|unerheblich|geringfugig|geringe mengen|negligeable|despreciable|te verwaarlozen|znikom|zanedbatel|zanemariv|elhanyagolhat|neglijabil/.exec(all);
+  if (no) { const t = all.slice(Math.max(0, no.index - 160), no.index + 200); for (const x of ['f', 'sat', 'sug', 'p', 'salt', 'c', 'fib']) if (best[x] == null && LABEL[x].test(t)) best[x] = 0; }
+  const miss = ['p', 'c', 'f'].filter(x => best[x] == null);
+  if (best.k > 20 && miss.length && miss.length < 3 && Math.abs(calsOf({ ...best, p: best.p || 0, c: best.c || 0, f: best.f || 0 }) - best.k) <= Math.max(3, best.k * 0.03)) { miss.forEach(x => best[x] = 0); best.zero = miss; }
   return comma(best);
 }
 /* A comma the reader missed (49 for 4,9) is put back when exactly one way of doing that matches the calories. */
@@ -181,13 +218,12 @@ function readRows(words, angle) {
     for (const w of r.w) { for (let i = 0; i <= w.t.length; i++) r.at.push(w.x + (i / w.t.length - 0.5) * w.w); r.t += w.t + ' '; }
     r.p = plain(r.t).length === r.t.length ? plain(r.t) : r.t.toLowerCase();
   }
-  let col = null;                                         // where the "per 100 g" column is
-  for (const r of rows) { const m = /100\s*(g|ml)\b/.exec(r.p); if (m) { col = r.at[m.index + 1]; break; } }
-  const numbers = r => [...r.p.replace(/(\d)\s*[,.]\s*(\d)/g, (m, a, b) => (a + '.' + b).padEnd(m.length)).replace(/\bo(?=[.,]\d|\s*g\b)/g, '0').matchAll(/(\d+(?:\.\d+)?)\s*(kcal|kj|%|mg|g\b)?/g)]
-    .map(m => ({ v: +m[1] / (m[2] === 'mg' ? 1000 : 1), u: m[2], x: r.at[m.index] })).filter(n => n.u !== '%');
+  let col = null, first = null;                                         // where the "per 100 g" column is
+  for (const r of rows) { const m = /100\s*(g|ml|9|q)\b/.exec(r.p); if (m && !KEYS.some(k => { const q = LABEL[k].exec(r.p); return q && q.index < m.index; })) { col = r.at[m.index + 1]; first = r; break; } }
+  const numbers = r => amounts(r.p).map(n => ({ ...n, x: r.at[n.i] }));
   const best = l => !l.length ? null : col == null ? l[0] : l.reduce((a, b) => Math.abs(b.x - col) < Math.abs(a.x - col) ? b : a);
   // The values stand in columns. Only the one under "per 100 g" counts, never the portion next to it.
-  const X = rows.filter(r => !/100\s*(g|ml)\b/.test(r.p)).flatMap(r => numbers(r).filter(n => n.u === 'g')).map(n => n.x).sort((a, b) => a - b), gap = 3 * (avg(W, w => w.h) || 1), cols = [];
+  const X = rows.filter(r => r !== first).flatMap(r => numbers(r).filter(n => n.u === 'g' || n.sure || n.alt != null)).map(n => n.x).sort((a, b) => a - b), gap = 3 * (avg(W, w => w.h) || 1), cols = [];
   for (const x of X) { const c = cols[cols.length - 1]; if (c && x - c[c.length - 1] < gap) c.push(x); else cols.push([x]); }
   const mine = col == null || !cols.length ? null : cols.reduce((a, b) => Math.abs(avg(b, x => x) - col) < Math.abs(avg(a, x => x) - col) ? b : a);
   const under = l => mine ? l.filter(n => n.x > mine[0] - gap && n.x < mine[mine.length - 1] + gap) : l;
@@ -195,21 +231,22 @@ function readRows(words, angle) {
   let en = null;
   for (const r of rows) { const l = numbers(r).filter(n => n.u === 'kcal'); if (l.length) { en = best(l); break; } }
   if (!en) for (const r of rows) {                        // "kcal 250" with the unit in front
-    if (/kcal/.test(r.p)) { const l = numbers(r).filter(n => n.u !== 'kj' && n.x > r.at[r.p.indexOf('kcal')]); if (l.length) { en = best(l); break; } }
+    if (/kcal/.test(r.p)) { const l = numbers(r).filter(n => n.u !== 'kj' && n.x > r.at[r.p.indexOf('kcal')]); if (l.length) { en = best(l); const o = numbers(r).find(n => en.v / n.v > 3.9 && en.v / n.v < 4.5); if (o) en = o; break; } }
   }
   if (en) out.k = Math.round(en.v);
   else for (const r of rows) { const l = numbers(r).filter(n => n.u === 'kj'); if (l.length) { out.k = Math.round(best(l).v / 4.184); break; } }
-  for (const r of rows) for (const key in LABEL) if (LABEL[key].test(r.p) && !/mono|pol[iy]|omega|einfach|mehrfach/.test(r.p)) {
-    const n = best(under(numbers(r)).filter(n => n.u !== 'kcal' && n.u !== 'kj' && n.v <= 100));
-    if (n && out[key] == null) out[key] = n.v;
+  const top = first ? rows.indexOf(first) : 0, alt = {}, seen = [];                  // the pack's own name ("Zucchero 1 kg") stands above the table
+  for (const r of [...rows.slice(top), ...rows.slice(0, top)]) for (const key in LABEL) if (LABEL[key].test(r.p) && !/mono|pol[iy]|omega|einfach|mehrfach/.test(r.p)) {
+    const n = best(grammes(under(numbers(r))));
+    if (n && out[key] == null) { out[key] = n.v; if (n.alt != null) alt[key] = n.alt; else if (!n.sure) seen.push(n.u); }
     break;
   }
   for (const r of rows) {                                 // "1 portion = 45 g", "Per serving (30 g)", "Per 30 g serving", or a second column "Per 30 g"
-    const t = r.p.replace(/(\d)[,.](\d)/g, '$1.$2'), W = '(?:portion|porzion|portie|serving|racion|porcion)', m = [...t.matchAll(new RegExp(W + '[^\\d%]{0,14}(\\d+(?:\\.\\d+)?)\\s*(?:g|ml)\\b', 'g')), ...t.matchAll(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:g|ml)\\s*' + W, 'g')), ...(/100\s*(g|ml)\b/.test(t) ? t.matchAll(/\b(?:per|pro|je|por)\s*(\d+(?:\.\d+)?)\s*(?:g|ml)\b/g) : [])].map(m => +m[1]).find(v => v >= 2 && v <= 750 && v !== 100);
+    const t = r.p.replace(/(\d)[,.](\d)/g, '$1.$2'), W = '(?:portion|porzion|portie|serving|racion|porcion)', m = [...t.matchAll(new RegExp(W + '[^\\d%]{0,14}(\\d+(?:\\.\\d+)?)\\s*(?:g|ml)\\b', 'g')), ...t.matchAll(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:g|ml)\\s*' + W, 'g')), ...(/100\s*(g|ml|9|q)\b/.test(t) ? t.matchAll(/\b(?:per|pro|je|por)\s*(\d+(?:\.\d+)?)\s*(?:g|ml)\b/g) : [])].map(m => +m[1]).find(v => v >= 2 && v <= 750 && v !== 100);
     if (m) { out.por = m; break; }
   }
-  const nu = readMore(rows, gap); if (Object.keys(nu).length) out.nu = nu;
-  return out;
+  const res = nines(out, alt, seen.length > 0 && !seen.some(u => u)), nu = readMore(rows, gap); if (Object.keys(nu).length) res.nu = nu;
+  return [res, rows];
 }
 /* Name and brand from the front of a pack: big print wins, the upper of the two biggest is usually the brand. Always a guess to check.
    lines: [{t, x, y, w, h}] from the phone's text reader. */
@@ -233,7 +270,8 @@ function labelCheck(f) {
   const miss = ['k', 'p', 'c', 'f'].filter(x => f[x] == null || isNaN(f[x]));
   if (miss.length) return { ok: false, miss };
   const est = 4 * f.p + 4 * f.c + 9 * f.f + 2 * (f.fib || 0);
-  if (f.p + f.c + f.f > 101) return { ok: false, est, over: true };
+  if (f.p + f.c + f.f + (f.fib || 0) + (f.salt || 0) > 101) return { ok: false, est, over: 'Together that is more than 100 g in 100 g.' };
+  if (f.sug > f.c + 0.5 || f.sat > f.f + 0.5) return { ok: false, est, over: f.sug > f.c + 0.5 ? 'There can\'t be more sugar than carbs.' : 'There can\'t be more saturated fat than fat.' };
   return { ok: Math.abs(est - f.k) <= Math.max(10, f.k * 0.1), est: Math.round(est) };
 }
 
