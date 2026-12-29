@@ -61,10 +61,9 @@ function nextPhase(S, today) {
 
 /* Weekly sets for a muscle: more for the ones he wants to bring up, gentle after a long break. */
 const RAMP = [0.5, 0.65, 0.8, 0.9];
-const rampOf = (S, today) => { const a = S.profile.aim, w = Math.floor((dayNo(today) - dayNo(a.d)) / 7); return a.off === 'long' && w < 4 ? RAMP[w] : a.off === 'some' && w < 2 ? RAMP[w + 1] : 1; };
+const rampOf = (S, today) => { if (S.train && S.train.back) return 1; const a = S.profile.aim, w = Math.floor((dayNo(today) - dayNo(a.d)) / 7); return a.off === 'long' && w < 4 ? RAMP[w] : a.off === 'some' && w < 2 ? RAMP[w + 1] : 1; };
 function setsFor(S, m, today) {
-  const z = zone({ m, sets: 0, direct: 0, days: 2 }, S.train && S.train.level), a = S.profile.aim, k = rampOf(S, today), up = a.up.includes(m); if (!z) return null;
-  const mid = (z.lo + z.hi) / 2, r = up ? a.phase === 'build' ? [mid, z.hi] : [z.lo, mid] : [z.mev, z.lo]; return r.map(v => Math.max(1, Math.round(v * k)));
+  const a = S.profile.aim, k = rampOf(S, today), r = aimSets(m, { level: S.train && S.train.level, up: a.up, build: a.phase === 'build' }); return r && r.map(v => Math.max(1, Math.round(v * k)));
 }
 
 /* ---------- is it working? ---------- */
@@ -86,12 +85,13 @@ function signals(S, today) {
 }
 const sayDay = d => new Date(dayNo(d) * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
 
+const READY = ['You\'re back: time for the full version', 'You trained steadily for 8 weeks. Tell Claude "it\'s time for the full rebuild", and your training grows into blocks (mesocycles) that build up, with an easy week in between.'];
 /* The one thing to do now. The first that applies wins: safety, then missing facts, then habits, then fine-tuning. */
 function* steps(S, today) {
   const a = S.profile.aim, L = lookOf(S), s = signals(S, today), b = bodyNow(S, today), plan = planFor(S, today), ph = a.phase, step = (k, t, why, act, x = {}) => ({ k, t, why, act, ...x }), slower = { fast: 'normal', normal: 'slow' }[S.profile.pace], w = weeksIn(S, today);
   if (ph === 'lean' && bmi(S.profile, b.kg) < 19) yield step('thin', 'Stop leaning out', 'Your weight is already low for your height. Losing more would mostly cost muscle.', ['Switch to building', 'phase', 'build']);
   if (ph === 'lean' && s.weight.pc < -1.05) yield step('fast', 'Eat up to your full target', `You are losing ${Math.abs(r1(s.weight.pc))}% of your weight a week. Above about 1% you risk losing muscle too.`, slower && ['Slow it down', 'gpace', slower], { src: 'gap' });
-  if (S.train && a.off !== 'no' && !S.workouts.some(x => x.d >= a.d)) yield step('first', 'Do your first session back', `I start you with ${a.off === 'long' ? 'half' : 'about two thirds of'} the sets in your plan. Pick weights that feel easy. Muscle you had before comes back much faster than it took to build, so there is no need to rush and get sore.`, ['Open training', 'tab', 'train'], { src: 'back' });
+  if (S.train && a.off !== 'no' && !S.workouts.some(x => x.d >= a.d)) yield step('first', 'Do your first session back', `${S.train.back ? 'The first two weeks are only two sets of everything.' : `I start you with ${a.off === 'long' ? 'half' : 'about two thirds of'} the sets in your plan.`} Pick weights that feel easy. Muscle you had before comes back much faster than it took to build, so there is no need to rush and get sore.`, ['Open training', 'tab', 'train'], { src: 'back' });
   if (b.bf == null || b.how === 'mirror') { if (b.bf == null || dayNo(today) - dayNo(a.d) < 14) yield step('tape', 'Measure your waist and neck', 'The scales can\'t tell fat from muscle, the tape can. Two minutes now makes everything after this more accurate.', ['Measure now', 'size', today], { src: 'navy', later: 1 }); }
   if (S.train && s.train.gap >= 10) { const r = s.train.gap > 21; yield step('back', 'Do one short session', `Your last one was ${s.train.gap} days ago. ${r ? 'Your weights start about 10% lighter by themselves, and what you lost comes back faster than it took to build.' : 'You have lost next to nothing yet. Two sets of the big lifts is enough to get going.'}`, ['Open training', 'tab', 'train'], { src: 'back' }); }
   if (S.train && s.train.is === 'watch' && s.train.share < 0.65 && s.train.want >= 6) { const real = Math.max(2, Math.round(s.train.did / s.train.want * s.train.days)); if (real < s.train.days) yield step('days', `Switch to ${real} workouts a week`, `Your plan has ${s.train.days} and you managed about ${real}. ${real} full sessions you really do beat ${s.train.days} you half do, and every muscle still gets its turn.`, ['Change my plan', 'plan', ''], { src: 'acsm', later: 1 }); }
@@ -101,13 +101,9 @@ function* steps(S, today) {
   if (s.food.is === 'none' && w >= 1) yield step('log', 'Log four full days of food', 'Without them I\'m guessing your calories from a formula, and that can be a few hundred off.', ['Add food', 'tab', 'today'], { later: 1 });
   if (s.food.is === 'watch') yield step('protein', `Eat ${r5(plan.p - s.food.p)} g more protein a day`, `You average ${Math.round(s.food.p)} g and ${plan.p} g suits this phase. ${ph === 'lean' ? 'It protects your muscle while you eat less.' : 'It is what new muscle is made from.'}`, ['See what fits', 'tab', 'macros'], { src: ph === 'lean' ? 'deficit' : 'morton', later: 1 });
   if (s.weight.is === 'watch' && w >= 3) { const lo = ph === 'lean'; if (ph !== 'hold') yield step('stuck', lo ? 'Give it one honest week' : s.weight.pc < 0.03 ? 'Eat your full target every day' : 'Ease off the extra food', lo ? `Your weight moved ${s.weight.t.split(',')[0]}. Log everything for 7 days, oils and drinks too. If it still doesn't move, your target goes down by itself at the next check.` : s.weight.pc < 0.03 ? 'Your weight isn\'t going up, and muscle grows better with a small surplus. Your target rises by itself at the next check.' : `You gain ${r1(b.kg * s.weight.pc / 100)} kg a week. Faster than this mostly adds fat, so your target comes down at the next check.`, ['Open today', 'tab', 'today'], { src: lo ? 'gap' : 'surplus', later: 1 }); }
-  if (S.train && rampOf(S, today) === 1 && !(a.added && dayNo(today) - dayNo(a.added) < 14)) {
-    const R = routine(S.train), v = planVolume(R), l = a.up.map(m => ({ m, has: v.find(x => x.m === m).direct, t: setsFor(S, m, today) })).filter(x => x.t && x.has < x.t[0]).sort((p, q) => p.has / p.t[0] - q.has / q.t[0])[0];
-    if (l) {
-      const add = Math.min(4, l.t[0] - l.has), T = JSON.parse(JSON.stringify({ ...S.train, custom: R })), got = addSets({ ...S, train: T }, l.m, add), v2 = planVolume(T.custom), now = v2.find(x => x.m === l.m).direct - l.has, less = v.filter(x => x.m !== l.m && (v2.find(q => q.m === x.m) || { direct: 0 }).direct < x.direct).map(x => mname(x.m));
-      if (now >= 1) yield step('sets', `Add ${now} ${now === 1 ? 'set' : 'sets'} for ${mname(l.m)}`, `You want to bring them up. Your plan has ${l.has} sets a week, and ${l.t[0]} to ${l.t[1]} is where muscles you focus on grow best.${less.length ? ` To keep your sessions short, ${listAnd(less)} ${less.length > 1 ? 'give' : /s$/.test(less[0]) ? 'give' : 'gives'} up a little and still ${less.length > 1 || /s$/.test(less[0]) ? 'get' : 'gets'} enough.` : ' A few at a time, so you can recover.'}`, ['Change my plan', 'addsets', l.m + ':' + add], { src: 'sets', later: 1 });
-      else if (S.train.days < 5 && s.train.share >= 0.85) yield step('day', `Train ${S.train.days + 1} days a week`, `Your sessions are full and ${mname(l.m)} still ${/s$/.test(mname(l.m)) ? 'get' : 'gets'} ${l.has} sets instead of ${l.t[0]}. One more day fits them in. If you can't, stay as you are, it still works, only slower.`, ['Change my plan', 'plan', ''], { rule: true, later: 1 });
-    }
+  if (S.train && S.train.back && steady(S, today)) yield step('ready', READY[0], READY[1], ['Open training', 'tab', 'train'], { rule: true, later: 1 });
+  if (S.train) {      // only what the trainer can really solve inside his time, days and kit
+    const l = advice(S).issues; if (l.length) yield step('sets', l.length > 1 ? `Fix ${l.length} things in your plan` : 'Fix one thing in your plan', l.slice(0, 2).map(x => x.t).join(' ') + (l.length > 2 ? ` And ${l.length - 2} more.` : ''), ['See the fix', 'fixplan', ''], { src: 'sets', later: 1 });
   }
   if (b.how === 'mirror') yield step('tape', 'Measure your waist and neck', 'I\'m still going by what you saw in the mirror. Two minutes with a tape makes this much more accurate.', ['Measure now', 'size', today], { src: 'navy', later: 1 });
   if (s.waist.old >= 28) yield step('again', 'Measure your waist again', 'It has been four weeks. The tape shows whether the plan does what it should.', ['Measure now', 'size', today], { later: 1 });
@@ -120,24 +116,6 @@ function phaseWeeks(S, today) {
   const a = S.profile.aim, L = lookOf(S), b = bodyNow(S, today), rate = Math.abs(RATES[PHASE[a.phase].goal][S.profile.pace]); if (a.phase === 'hold') return a.recomp ? [12, 12] : [2, 2]; if (b.bf == null || a.bf == null) return null;
   if (a.phase === 'build') return [16, 32];
   const lean = a.kg * (1 - a.bf / 100), go = f => Math.max(0, a.kg - lean / (1 - f / 100)) / (a.kg * rate), m = (L.bf[0] + L.bf[1]) / 2, w = go(m); return [Math.max(4, Math.round(w * 0.8)), Math.max(6, Math.round(w * 1.3))];
-}
-/* A session stays around an hour and a quarter at most. */
-const LONGEST = 80, roomFor = (d, m) => minutes(d) <= LONGEST - 6 && sum(d.ex, e => (EX[e.n] || S0).m.includes(m) ? e.sets : 0) < SESSION_MAX;
-/* Puts extra sets for one muscle in his plan: on an exercise that has room, or a new one on the day that lacks it. */
-function addSets(S, m, n) {
-  const R = S.train.custom || (S.train.custom = JSON.parse(JSON.stringify(routine(S.train)))), have = S.home && S.place === 'home' ? S.home : null, out = [], up = S.profile.aim.up;
-  const inW = (w, m) => sum(w.ex, e => (EX[e.n] || S0).m.includes(m) ? e.sets : 0), all = m => sum(R, w => inW(w, m)), floor = q => (zone({ m: q, sets: 0, direct: 0, days: 2 }, S.train.level) || { mev: 0 }).mev;
-  const give = w => {      // one set less for something that has plenty, never for a muscle he wants to bring up
-    const c = w.ex.filter(e => e.sets > 2 && (EX[e.n] || S0).m.length && (EX[e.n] || S0).m.every(q => !up.includes(q) && all(q) > Math.max(4, floor(q)))).sort((p, q) => all(EX[q.n].m[0]) - all(EX[p.n].m[0]))[0]; if (c) c.sets--; return !!c;
-  };
-  while (n > 0) {
-    const days = R.filter(w => inW(w, m) < SESSION_MAX).sort((p, q) => inW(p, m) - inW(q, m) || minutes(p) - minutes(q));
-    let w = days.find(w => roomFor(w, m)); if (!w) w = days.find(w => give(w)); if (!w) break;
-    let e = w.ex.find(e => (EX[e.n] || S0).m[0] === m && e.sets < 5), k = 1;
-    if (e) e.sets++; else { const used = w.ex.map(e => e.n), known = x => R.some(d => d.ex.some(e => e.n === x)) ? 1 : 0, c = Object.keys(EX).filter(x => EX[x].m[0] === m && !used.includes(x) && canDo(x, have)).sort((p, q) => known(q) - known(p) || EX[p].m.length - EX[q].m.length)[0]; if (!c) break; k = 2; e = { n: c, sets: 2, lo: EX[c].lo, hi: EX[c].hi }; w.ex.push(e); }
-    n -= k; if (!out.includes(e.n)) out.push(e.n);
-  }
-  return out;
 }
 /* What the Today page shows: his next step, or the ordinary tips when there is nothing to change. */
 const lead = (S, d) => { const n = S.profile.aim && nextStep(S, d); return n && n.k !== 'go' ? [{ t: n.t, b: n.why }] : coach(S, d); };
