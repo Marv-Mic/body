@@ -15,7 +15,11 @@ const NU = Object.fromEntries(NUT.map(x => [x.k, x])), GRAMS = { g: 1, mg: 1e-3,
 const r3 = v => +v.toPrecision(4), nuFmt = v => v >= 100 ? nfNu(v, 0) : v >= 10 ? nfNu(v, 1) : nfNu(v, 2), nfNu = (v, d) => v.toLocaleString('en-GB', { maximumFractionDigits: d });
 const nuScale = (nu, m) => { const o = {}; for (const k in nu) if (NU[k]) o[k] = +(nu[k] * m).toPrecision(4); return o; };
 /* A day's totals. Each nutrient also says how many of the foods list it, because a missing number isn't zero. */
+/* Built-in foods keep theirs in the food list, not in every logged entry, so older days have them too. */
+const nuIt = x => x.nu || (FRESH[x.fid] ? nuScale(FRESH[x.fid].nu, x.g / 100) : null);
+const FRESH = Object.fromEntries(FOODS.filter(f => f.nu).map(f => [f.id, f]));
 function nuTotals(l) {
+  l = l.map(x => ({ nu: nuIt(x) }));
   return NUT.map(d => { const w = l.filter(x => x.nu && x.nu[d.k] != null); return { ...d, v: sum(w, x => x.nu[d.k]), from: w.length }; }).filter(x => x.from);
 }
 /* The unit or a comma is easily misread (µg as mg). The % of the daily reference next to it settles it. */

@@ -14,7 +14,7 @@ const localDay = (t = new Date()) => `${t.getFullYear()}-${String(t.getMonth() +
 /* ---------- food totals ---------- */
 const dayLog = (S, d) => S.log.filter(x => x.d === d);
 const totals = l => ({ k: sum(l, x => x.k), p: sum(l, x => x.p), c: sum(l, x => x.c), f: sum(l, x => x.f) });
-const portion = (f, g) => ({ k: Math.round(f.k * g / 100), p: r1(f.p * g / 100), c: r1(f.c * g / 100), f: r1(f.f * g / 100), fib: f.fib == null ? null : r1(f.fib * g / 100), ...(f.nu ? { nu: nuScale(f.nu, g / 100) } : {}) });
+const portion = (f, g) => ({ k: Math.round(f.k * g / 100), p: r1(f.p * g / 100), c: r1(f.c * g / 100), f: r1(f.f * g / 100), fib: f.fib == null ? null : r1(f.fib * g / 100), ...(f.nu && !/^u\d/.test(f.id) ? { nu: nuScale(f.nu, g / 100) } : {}) });
 
 /* ---------- weight ---------- */
 const weighIns = (S, from, to) => Object.keys(S.weights).filter(d => (!from || d >= from) && (!to || d <= to)).sort().map(d => ({ d, x: dayNo(d), kg: S.weights[d] }));
@@ -203,6 +203,10 @@ function readRows(words, angle) {
     const n = best(under(numbers(r)).filter(n => n.u !== 'kcal' && n.u !== 'kj' && n.v <= 100));
     if (n && out[key] == null) out[key] = n.v;
     break;
+  }
+  for (const r of rows) {                                 // "1 portion = 45 g", "Per serving (30 g)", "Per 30 g serving", or a second column "Per 30 g"
+    const t = r.p.replace(/(\d)[,.](\d)/g, '$1.$2'), W = '(?:portion|porzion|portie|serving|racion|porcion)', m = [...t.matchAll(new RegExp(W + '[^\\d%]{0,14}(\\d+(?:\\.\\d+)?)\\s*(?:g|ml)\\b', 'g')), ...t.matchAll(new RegExp('(\\d+(?:\\.\\d+)?)\\s*(?:g|ml)\\s*' + W, 'g')), ...(/100\s*(g|ml)\b/.test(t) ? t.matchAll(/\b(?:per|pro|je|por)\s*(\d+(?:\.\d+)?)\s*(?:g|ml)\b/g) : [])].map(m => +m[1]).find(v => v >= 2 && v <= 750 && v !== 100);
+    if (m) { out.por = m; break; }
   }
   const nu = readMore(rows, gap); if (Object.keys(nu).length) out.nu = nu;
   return out;
