@@ -213,3 +213,7 @@ test('describe it: whole dishes, flavours, amounts and real meals in his own wor
  V('tea with 2 sugars and milk',{Tea:250,Sugar:16,Milk:30});V('coffee with milk',{Coffee:200,Milk:30});V('2 slices of ham',{Ham:30});V('half a pizza',{Pizza:160});V('pizza, about 3 slices',{Pizza:320});V('three quarters of a pizza',{Pizza:240});V('3 tacos with chicken',{'Tortilla wrap':90,'Chicken breast':90});V('an egg',{Egg:50});V('2 or 3 biscuits',{Biscuit:35});V('0.5l of beer',{Beer:500});
  V('I had pasta with pesto. I only ate half of it',{Pasta:125,Pesto:15});V('I shared a pizza with 3 friends',{Pizza:80});V('a wrap with chicken and then a coffee',{'Tortilla wrap':60,'Chicken breast':90,Coffee:200});V('cottage pie with beans',{"Cottage or shepherd's pie":350,'Baked beans':200});
  E.words={zoggle:'u01019'};A.deepEqual(R('pasta with zoggle').items.map(i=>[i.fid,i.g,i.lw]),[['u20421',250,undefined],['u01019',40,'zoggle']]);E.words.zoggle='gone';A.deepEqual(R('zoggle').unknown,['zoggle'])});
+test('progress photos never touch the synced data', () => {
+  const src=fs.readFileSync(web+'shots.js','utf8');
+  A(!/\bsave\(|\bS\.(?!weights)\w/.test(src)); A(!/shot/i.test(fs.readFileSync(web+'sync.js','utf8')+fs.readFileSync(web+'bridge-pc.js','utf8')));
+});

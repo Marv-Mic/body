@@ -76,6 +76,7 @@ function draw() {
 function drawSheet() {
   const top = stack[stack.length - 1]; let el = $('.sheet');
   if (Bridge.awake) Bridge.awake(!!top && top.name === 'work');
+  if (Bridge.hide) Bridge.hide(!!top && ['shots', 'shot'].includes(top.name));
   if (!top) { el && el.remove(); return; }
   const same = el && el.dataset.n === top.name, y = same ? el.scrollTop : 0;
   if (!el) { el = document.createElement('div'); el.className = 'sheet'; el.setAttribute('role', 'dialog'); document.body.append(el); }
@@ -100,6 +101,7 @@ const VIEW = {
     ${tips.length ? `<button class="card row" style="width:100%" data-a="tab" data-v="coach">${tile('coach', 'ta')}<span class="g"><h3>${h(tips[0].t)}</h3><small>${h(tips[0].b.split('. ')[0])}.</small></span><span class="ic" style="width:24px">${ic('r')}</span></button>` : ''}
     ${!full ? '' : `<section class="card"><button class="row" style="width:100%" data-a="weigh" data-d="${day}">${tile('weight', 'tf')}<span class="g"><h3>Weight</h3><small>${w ? 'Weighed ' + (now ? 'today' : 'that day') : 'Best in the morning, before eating'}</small></span><b class="n">${w ? kg1(w) + ' kg' : 'Add'}</b></button></section>`}
     ${fits.length ? `<section class="card"><h3>Fits what you have left</h3>${fits.map(x => `<button class="li" data-a="food" data-id="${h(x.food.id)}" data-g="${x.g}"><span class="g">${h(x.food.n)}<small>${amount(x.food, x.g)}</small></span><span class="n">${Math.round(x.p)} g protein<small style="text-align:right">${x.k} kcal</small></span></button>`).join('')}</section>` : ''}
+    ${now ? shotNudge() : ''}
     ${S.plates.filter(x => now || x.d === day).map(plateCard).join('')}
     ${MEALS.map(m => { const l = L.filter(x => x.meal === m); return `<section class="card meal"><div class="row">${tile(...MEALIC[m])}<h3 class="g">${m}</h3>${l.length ? `<span class="m n">${nf(sum(l, x => x.k))} kcal</span>${starBtn(m, l)}` : ''}<button class="ic mplus" data-a="add" data-m="${m}" aria-label="Add to ${m.toLowerCase()}">${ic('plus')}</button></div>${l.map(x => `<button class="li" data-a="entry" data-id="${h(x.id)}"><span class="g">${h(x.n)}<small>${x.amt ? h(x.amt) : nf(x.g) + ' g'}${x.est ? ', photo estimate' : guess(x) ? ', estimate' : ''}</small></span><span class="n">${nf(x.k)}<small style="text-align:right">${Math.round(x.p)} g protein</small></span></button>`).join('')}</section>`; }).join('')}
     ${copyCard(L)}${nuCard(L)}
@@ -115,7 +117,7 @@ const VIEW = {
     <button class="pill main full" data-a="weigh" data-d="${today()}">${S.weights[today()] ? 'Change today\'s weight' : 'Add today\'s weight'}</button></section>
     <section class="card"><h2>Daily burn</h2>${b.own != null ? `<p><span class="big">${nf(r10(b.kcal))}</span> kcal, give or take ${r10(b.pm)}</p><p>Worked out from what you ate (${nf(r10(b.eaten))} a day) and how your weight moved. The standard formula says ${nf(r10(b.guess))}.</p>` :
       `<p><span class="big">${nf(r10(b.guess))}</span> kcal</p><p>This is only the standard formula. It switches to your own number once there is enough to go on:</p>${prog('Full food days', hv.food, NEED.food)}${prog('Weigh-ins', hv.weigh, NEED.weigh)}${prog('Days between first and last weigh-in', hv.span, NEED.span)}`}</section>
-    ${sizeCard()}${n.length ? `<section class="card"><h3>Latest weigh-ins</h3>${n.map(x => `<button class="li" data-a="weigh" data-d="${x.d}"><span class="g">${h(nice(x.d))}</span><b class="n">${kg1(x.kg)} kg</b></button>`).join('')}</section>` : ''}`;
+    ${sizeCard()}${shotCard()}${n.length ? `<section class="card"><h3>Latest weigh-ins</h3>${n.map(x => `<button class="li" data-a="weigh" data-d="${x.d}"><span class="g">${h(nice(x.d))}</span><b class="n">${kg1(x.kg)} kg</b></button>`).join('')}</section>` : ''}`;
   },
   train() {
     if (!S.train) { F = stack.length ? F : (S.ask = S.ask && S.ask.up ? S.ask : askNew()); return `<h1>Training</h1>${openDraft()}<section class="card"><h3>Let me build your week</h3>${trainForm(S.ask)}<button class="pill main full" data-a="mkplan">Build my plan</button><button class="pill full" data-a="blank">I'll build it myself</button></section>${otherLog()}${S.workouts.length ? liftCard() + histCard() : ''}`; }
@@ -705,6 +707,7 @@ const App = {
   answer(j) { const r = JSON.parse(j), ok = Bridge.waits.get(r.n); Bridge.waits.delete(r.n); let body = null; try { body = JSON.parse(r.body || 'null'); } catch (e) { r.status = 500; } if (ok) ok({ status: r.status, body }); },
   signed(j) { const r = JSON.parse(j); if (r.error) return toast(SERR[r.error] || SERR.google); if (!r.ok) return draw(); M = freshSync(); checked = false; marks(); if (ready) { drawSheet(); toast('Signed in'); } else draw(); syncNow(); },
   plated(id) { const p = { id, d: day || today(), meal: mealFor(), st: 'new', items: [] }; S.plates.push(p); save(); stack = []; draw(); open('plate', { p }); },
+  shotsDone(r) { shotSeen.clear(); draw(); if (r === 'bad') toast('The camera didn\'t start. Try again.'); else if (+r) toast(+r === 1 ? 'Photo saved' : `${+r} photos saved`); },
   plateReady() { draw(); toast('Ready. Tap Add food, then Photo of your plate.'); },
   plateDone(j) { const r = JSON.parse(j), p = S.plates.find(x => x.id === r.id); sending.delete(r.id); if (!p) return; if (r.error === 'gone') { dropPlate(p); save(); if (F.p === p) stack = []; draw(); return toast('That photo is no longer on this phone'); }
     if (r.error) p.err = r.error; else { p.st = 'ok'; p.items = plateItems(r.items); } save(); const top = stack[stack.length - 1]; if (!top || F.p === p) draw(); if (F.p !== p && !r.error) toast('Your plate estimate is ready on Today'); },
