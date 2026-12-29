@@ -1,7 +1,7 @@
 """Joins web/ into one page. build.py phone <out> for the app, build.py preview <out> for the web preview, build.py pc <out> for the PC page."""
 import base64, json, sys, pathlib
 kind, out = sys.argv[1:3]; web = pathlib.Path(__file__).parent.parent / 'web'; rd = lambda n: (web / n).read_text('utf-8')
-WIDE = ('desk',)      # pages that get the PC layout
+WIDE = ('desk', 'pc')      # pages that get the PC layout
 css = (rd('app.css') + (rd('desk.css') if kind in WIDE else '')).replace('FONT', 'data:font/woff2;base64,' + base64.b64encode((web / 'font.woff2').read_bytes()).decode())
 cloud = json.loads((web.parent / 'cloud.json').read_text())   # which Firebase project; not secret, the rules there do the locking
 js = ('const CLOUD = ' + json.dumps(cloud) + ';\n' if kind == 'pc' else '') + '\n'.join(rd(n) for n in ['foods.js', 'core.js', 'sync.js', *(['firebase-auth.js'] if kind == 'pc' else []), f'bridge-{"preview" if kind == "desk" else kind}.js', 'app.js'])
