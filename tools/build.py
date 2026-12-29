@@ -4,7 +4,7 @@ kind, out = sys.argv[1:3]; web = pathlib.Path(__file__).parent.parent / 'web'; r
 WIDE = ('desk', 'pc')      # pages that get the PC layout
 css = (rd('app.css') + (rd('desk.css') if kind in WIDE else '')).replace('FONT', 'data:font/woff2;base64,' + base64.b64encode((web / 'font.woff2').read_bytes()).decode())
 cloud = json.loads((web.parent / 'cloud.json').read_text())   # which Firebase project; not secret, the rules there do the locking
-js = ('const CLOUD = ' + json.dumps(cloud) + ';\n' if kind == 'pc' else '') + '\n'.join(rd(n) for n in ['foods.js', 'local.js', 'nutrients.js', 'core.js', 'guide.js', 'sync.js', *(['firebase-auth.js'] if kind == 'pc' else []), f'bridge-{"preview" if kind == "desk" else kind}.js', 'app.js'])
+js = ('const CLOUD = ' + json.dumps(cloud) + ';\n' if kind == 'pc' else '') + '\n'.join(rd(n) for n in ['foods.js', 'local.js', 'nutrients.js', 'core.js', 'guess.js', 'guide.js', 'sync.js', *(['firebase-auth.js'] if kind == 'pc' else []), f'bridge-{"preview" if kind == "desk" else kind}.js', 'app.js'])
 js = js.replace('/*DESK*/', rd('desk.js') if kind in WIDE else 'function DESK() { return false; } let forMeal, dfood;')      # the phone doesn't carry the PC screens
 js = js.replace('/*GUIDE*/', rd('guide-ui.js'))
 if kind == 'desk': js = js.replace('  preview: true,', '  preview: true, desk: true,', 1)

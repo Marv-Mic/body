@@ -1,5 +1,7 @@
 package mt.marvin.body
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
@@ -51,6 +53,7 @@ class MainActivity : Activity() {
     private var ready = false
     private val waiting = ArrayList<String>()
     private var copy: String? = null
+    private val mic by lazy { Mic(this, { js("heard", it) }, { js("micEnd", it) }) }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     override fun onCreate(state: Bundle?) {
@@ -87,7 +90,12 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); if (ready) js("resume") }
 
-    override fun onDestroy() { web.destroy(); work.shutdown(); asking.shutdown(); syncing.shutdown(); super.onDestroy() }
+    override fun onRequestPermissionsResult(code: Int, names: Array<out String>, got: IntArray) {
+        super.onRequestPermissionsResult(code, names, got)
+        if (code == MIC) if (got.firstOrNull() == PackageManager.PERMISSION_GRANTED) mic.start() else js("micEnd", "deny")
+    }
+    override fun onStop() { super.onStop(); mic.stop(true) }      // never listens in the background
+    override fun onDestroy() { mic.stop(false); web.destroy(); work.shutdown(); asking.shutdown(); syncing.shutdown(); super.onDestroy() }
 
     @Deprecated("Still the simplest way to share the back button with the page")
     override fun onBackPressed() {
@@ -143,6 +151,12 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface fun lookup(code: String) { work.execute { js("product", Lookup.find(code)) } }
+
+        @JavascriptInterface fun mic() = runOnUiThread {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) mic.start()
+            else requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MIC)
+        }
+        @JavascriptInterface fun micStop() = runOnUiThread { mic.stop(true) }
 
         @JavascriptInterface fun label() = runOnUiThread { shoot(LABEL) }
         @JavascriptInterface fun front() = runOnUiThread { hint("Now the front of the pack, with the name"); shoot(FRONT) }
@@ -289,6 +303,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val PAGE = "file:///android_asset/index.html"
+        private const val MIC = 41
         private const val LABEL = 1
         private const val EXPORT = 2
         private const val IMPORT = 3

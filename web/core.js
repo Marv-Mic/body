@@ -577,8 +577,8 @@ function coach(S, today) {
   } else if (goal === 'lose' && pct < -1.05) add(95, 'You are losing weight too fast', `About ${Math.abs(r1(b.perWeek))} kg a week, which is ${Math.abs(r1(pct))}% of your weight. Above about 1% a week you risk losing muscle too. Eat up to your full target; the plan also moves up by itself.`);
   else if (goal === 'build' && pct > 0.55) add(80, 'You are gaining faster than muscle can grow', `About ${r1(b.perWeek)} kg a week. Faster gain mostly adds fat, so the plan will ease your calories down.`, 'surplus');
 
-  const est = wk.flatMap(d => d.l).filter(l => l.est), share = sum(est, l => l.k) / (sum(wk, d => d.k) || 1);
-  if (wk.length >= 4 && share > 0.4) add(55, 'A lot of this week is guessed from photos', `About ${Math.round(share * 100)}% of your calories. Photo guesses are often too low on big plates, so weigh your biggest or fattiest foods when you can. It makes everything I tell you more accurate.`);
+  const est = wk.flatMap(d => d.l).filter(l => l.est || l.parts), share = sum(est, l => l.k) / (sum(wk, d => d.k) || 1);
+  if (wk.length >= 4 && share > 0.4) add(55, 'A lot of this week is guessed', `About ${Math.round(share * 100)}% of your calories. Guesses are often too low on big plates, so weigh your biggest or fattiest foods when you can. It makes everything I tell you more accurate.`);
   if (wk.length >= 4) {
     const p = avg(wk, d => d.p), k = avg(wk, d => d.k);
     if (p < plan.p * 0.85) add(goal === 'lose' ? 85 : 75, 'Protein is running low', `You averaged ${Math.round(p)} g a day this week and the target is ${plan.p} g. ${goal === 'lose' ? 'While losing weight, protein is what protects your muscle.' : 'Your muscles need it to grow back stronger.'} Adding about ${r5(plan.p - p)} g a day fixes it.`, goal === 'lose' ? 'deficit' : 'morton');

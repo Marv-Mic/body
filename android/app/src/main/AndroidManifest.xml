@@ -8,7 +8,12 @@
     <!-- A short buzz when the rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- Only while you hold a description open and tap the mic. The words are worked out on the phone, nothing is sent. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
     </queries>
 
