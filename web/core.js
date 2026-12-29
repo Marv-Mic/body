@@ -193,7 +193,7 @@ function readLabel(words, angle = 0) {
   if (no) { const t = all.slice(Math.max(0, no.index - 160), no.index + 200); for (const x of ['f', 'sat', 'sug', 'p', 'salt', 'c', 'fib']) if (best[x] == null && LABEL[x].test(t)) best[x] = 0; }
   const miss = ['p', 'c', 'f'].filter(x => best[x] == null);
   if (best.k > 20 && miss.length && miss.length < 3 && Math.abs(calsOf({ ...best, p: best.p || 0, c: best.c || 0, f: best.f || 0 }) - best.k) <= Math.max(3, best.k * 0.03)) { miss.forEach(x => best[x] = 0); best.zero = miss; }
-  return comma(best);
+  return comma(addPiece(best, rows));
 }
 /* A comma the reader missed (49 for 4,9) is put back when exactly one way of doing that matches the calories. */
 function comma(v) {

@@ -45,6 +45,14 @@ const LOCAL = [
   ['e42', 'Light mayonnaise', 'mayo light', 272, 0.8, 8, 26.3, 0, [15, 'tablespoon'], null, 'typical light mayonnaise'],
   ['e43', 'Pesto', '', 440, 5, 6, 43.5, 2, [15, 'tablespoon'], null, 'typical jars'],
   ['e44', 'Tzatziki', 'yogurt sauce cucumber', 119, 4, 4, 9.5, 0.5, [20, 'tablespoon'], null, 'typical tzatziki'],
-  ['e45', 'Mustard', '', 73, 3.7, 5, 3.6, 3, [15, 'tablespoon'], null, 'typical mustard']
+  ['e45', 'Mustard', '', 73, 3.7, 5, 3.6, 3, [15, 'tablespoon'], null, 'typical mustard'],
+  ['e46', 'Roast chicken, with skin', 'rotisserie whole chicken tigiega spit pollo arrosto', 239, 27.3, 0, 13.6, 0, null, { sat: 3.8 }, 'the USDA food tables, weighed without bones'],
+  ['e47', 'Roast chicken, no skin', 'rotisserie whole chicken tigiega spit pollo arrosto', 190, 28.9, 0, 7.4, 0, null, { sat: 2 }, 'the USDA food tables, weighed without bones'],
+  ['e48', 'Lasagne with meat sauce', 'lasagna lazanja bolognese', 135, 7.3, 13.7, 4.9, 1.7, [350, 'portion'], null, 'the USDA food tables, for ready-made lasagne'],
+  ['e49', 'Potato salad', 'insalata patata mayonnaise', 127, 2.7, 9.9, 8.2, 1.3, null, null, 'the USDA food tables, homemade with mayonnaise'],
+  ['e50', 'Coleslaw', 'cabbage salad mayonnaise', 153, 1, 13, 9.9, 1.9, null, null, 'the USDA food tables'],
+  ['e51', 'Pork ribs, roasted', 'spare ribs costine majjal', 361, 20.9, 0, 30.9, 0, null, null, 'the USDA food tables, weighed without bones'],
+  ['e52', 'Meatballs, cooked', 'pulpetti polpette', 286, 14.4, 5.8, 22.2, 2.3, null, null, 'the USDA food tables, for ready-made ones'],
+  ['e53', 'Roast duck, with skin', 'papra anatra', 337, 19, 0, 28.4, 0, null, null, 'the USDA food tables, weighed without bones']
 ].map(([id, n, a, k, p, c, f, fib, pc, nu, est, sz]) => ({ id, n, a, k, p, c, f, fib, ...(pc ? { pc } : {}), ...(nu ? { nu } : {}), est, ...(sz ? { sz } : {}) }));
 FOODS.push(...LOCAL);
