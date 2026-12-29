@@ -37,13 +37,13 @@ function putRecord(S, k, v) {
   else if (by) { const i = S[f].findIndex(x => x[by] === id); if (!o) { if (i >= 0) S[f].splice(i, 1); } else if (o[by] !== id) return; else if (i >= 0) S[f][i] = o; else S[f].push(o); }
   else if (!o) delete S[f][id]; else S[f][id] = o;
 }
-/* Takes in what the other side changed. Returns how many records are different now. */
+/* Takes in what the other side changed. On a tie the sheet is right, so a freshly set up phone can't overwrite older data. Returns how many records are different now. */
 function merge(S, M, list) {
   const cur = records(S, M.what), sorted = new Set(); let n = 0;
   for (const { k, t, v } of list) {
     const g = groupOf(k); M.max = Math.max(M.max, t); if (!g || !M.what.includes(g) || k.includes('__proto__')) continue;
     const b = M.b[k], mine = cur.get(k) ?? '', theirs = v ?? '';
-    if (b && (t < b[1] || t === b[1] && theirs < mine)) continue;
+    if (b && t < b[1]) continue;
     if (theirs !== mine) { putRecord(S, k, v); n++; sorted.add(kindOf(k)); }
     M.b[k] = [theirs && print(theirs), t, 1];
   }

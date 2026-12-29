@@ -76,35 +76,47 @@ function exchange_(r) {
     if (c.v !== null) try { JSON.parse(c.v); } catch (x) { return { error: 'bad' }; }
   }
   return locked_(() => {
-    const sh = data_(), epoch = props_().getProperty('EPOCH');
-    let rev = Number(props_().getProperty('REV') || 0);
+    const sh = data_(), want = Number(props_().getProperty('COUNT') || 0);
+    let rev = Number(props_().getProperty('REV') || 0), epoch = props_().getProperty('EPOCH');
     const since = r.epoch === epoch ? Number(r.since) || 0 : 0;
-    if (!list.length && since === rev) return { ok: true, epoch: epoch, rev: rev, changes: [] };
-    const n = sh.getLastRow() - 1, rows = n > 0 ? sh.getRange(2, 1, n, 4).getValues().map(x => [String(x[0]), Number(x[1]), Number(x[2]), String(x[3])]) : [];
+    const n = sh.getLastRow() - 1, all = n > 0 ? sh.getRange(2, 1, n, 4).getValues().map(x => [String(x[0]), Number(x[1]), Number(x[2]), String(x[3])]) : [];
+    const rows = all.filter(x => KEY.test(x[0]) && x[1] > 0 && x[2] > 0 && whole_(x[3]));
     // The number must never fall behind the rows, even if a run was cut off halfway.
     rows.forEach(x => { if (x[1] > rev) rev = x[1]; });
+    // Someone emptied, cut or damaged this tab by hand. Never read that as "deleted": a new name for the tab makes the phone send everything again.
+    if (rows.length < want || rows.length < all.length) {
+      epoch = Utilities.getUuid();
+      props_().setProperties({ EPOCH: epoch, REV: String(rev), COUNT: String(rows.length) });
+      sh.clearContents(); room_(sh, rows.length + 1);
+      sh.getRange(1, 1, rows.length + 1, 4).setValues([HEAD].concat(rows));
+      return { ok: true, epoch: epoch, rev: rev, changes: rows.map(out_) };      // the caller sees the new name and answers with all it has
+    }
     const at = new Map(rows.map((x, i) => [x[0], i])), touched = new Set();
     for (const c of list) {
       const text = c.v === null ? '-' : 'j' + c.v, i = at.get(c.k), old = i === undefined ? null : rows[i];
-      if (old && (c.t < old[2] || c.t === old[2] && text <= old[3])) continue;
+      if (old && (c.t < old[2] || c.t === old[2])) continue;
       if (old) { old[1] = ++rev; old[2] = c.t; old[3] = text; touched.add(i); } else { at.set(c.k, rows.length); touched.add(rows.length); rows.push([c.k, ++rev, c.t, text]); }
     }
     if (touched.size) { props_().setProperty('REV', String(rev)); room_(sh, rows.length + 1); }
     if (touched.size > 12) sh.getRange(2, 1, rows.length, 4).setValues(rows);
     else touched.forEach(i => sh.getRange(i + 2, 1, 1, 4).setValues([rows[i]]));
+    props_().setProperty('COUNT', String(rows.length));
     if ([...touched].some(i => rows[i][0].startsWith('log:'))) foodTab_(rows);
-    return { ok: true, epoch: epoch, rev: rev, changes: rows.filter(x => x[1] > since).map(x => ({ k: x[0], t: x[2], v: x[3] === '-' ? null : x[3].slice(1) })) };
+    return { ok: true, epoch: epoch, rev: rev, changes: rows.filter(x => x[1] > since).map(out_) };
   });
 }
+const HEAD = ['Record', 'Number', 'Changed at', 'Content'];
+function out_(x) { return { k: x[0], t: x[2], v: x[3] === '-' ? null : x[3].slice(1) }; }
+function whole_(s) { if (s === '-') return true; if (s[0] !== 'j') return false; try { JSON.parse(s.slice(1)); return true; } catch (x) { return false; } }
 function data_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(DATA);
   if (sh) return sh;
   sh = ss.insertSheet(DATA);
-  sh.getRange(1, 1, 1, 4).setValues([['Record', 'Number', 'Changed at', 'Content']]);
+  sh.getRange(1, 1, 1, 4).setValues([HEAD]);
   sh.getRange('A:A').setNumberFormat('@'); sh.getRange('D:D').setNumberFormat('@');
   sh.setFrozenRows(1); sh.hideSheet();
-  props_().setProperties({ EPOCH: Utilities.getUuid(), REV: '0' });
+  props_().setProperties({ EPOCH: Utilities.getUuid(), REV: '0', COUNT: '0' });
   return sh;
 }
 function room_(sh, n) { const have = sh.getMaxRows(); if (have < n) sh.insertRowsAfter(have, n - have + 500); }
