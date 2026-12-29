@@ -139,3 +139,5 @@ function addSets(S, m, n) {
   }
   return out;
 }
+/* What the Today page shows: his next step, or the ordinary tips when there is nothing to change. */
+const lead = (S, d) => { const n = S.profile.aim && nextStep(S, d); return n && n.k !== 'go' ? [{ t: n.t, b: n.why }] : coach(S, d); };
