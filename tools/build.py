@@ -6,7 +6,7 @@ css = (rd('app.css') + (rd('desk.css') if kind in WIDE else '')).replace('FONT',
 cloud = json.loads((web.parent / 'cloud.json').read_text())   # which Firebase project; not secret, the rules there do the locking
 js = ('const CLOUD = ' + json.dumps(cloud) + ';\n' if kind == 'pc' else '') + '\n'.join(rd(n) for n in ['foods.js', 'local.js', 'nutrients.js', 'core.js', 'words.js', 'guess.js', 'scan.js', 'guide.js', 'sync.js', *(['firebase-auth.js'] if kind == 'pc' else []), f'bridge-{"preview" if kind == "desk" else kind}.js', 'app.js'])
 js = js.replace('/*DESK*/', rd('desk.js') if kind in WIDE else 'function DESK() { return false; } let forMeal, dfood;')      # the phone doesn't carry the PC screens
-js = js.replace('/*GUIDE*/', rd('guide-ui.js'))
+js = js.replace('/*GUIDE*/', rd('guide-ui.js') + '\n' + rd('shots.js'))
 if kind == 'desk': js = js.replace('  preview: true,', '  preview: true, desk: true,', 1)
 icon = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 20 68 68"><rect x="20" y="20" width="68" height="68" rx="16" fill="#1B5CFF"/><g fill="none" stroke="#fff" stroke-linecap="round"><circle cx="54" cy="54" r="24" stroke-width="6" stroke-opacity=".4"/><path stroke-width="6" d="M54 30a24 24 0 1 1-24 24"/><path stroke-width="4.5" d="M48 54H60M47 47V61M61 47V61M42 50.500V57.500M66 50.500V57.500"/></g></svg>'''      # the phone app's icon
 tab = '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,' + base64.b64encode(icon.encode()).decode() + '">'
