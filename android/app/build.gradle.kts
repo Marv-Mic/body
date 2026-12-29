@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "mt.marvin.body"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "mt.marvin.body"
@@ -14,6 +14,13 @@ android {
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         ndk { abiFilters += "arm64-v8a" }
         versionName = "1." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+    }
+
+    // direct: from GitHub, updates itself. play: from Google Play, which does the updating and asks for a newer Android target.
+    flavorDimensions += "store"
+    productFlavors {
+        create("direct") { dimension = "store" }
+        create("play") { dimension = "store"; targetSdk = 36 }
     }
 
     signingConfigs {
@@ -57,6 +64,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.3.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    // Lets the app's own update button hand over to Google Play.
+    "playImplementation"("com.google.android.play:app-update:2.1.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }

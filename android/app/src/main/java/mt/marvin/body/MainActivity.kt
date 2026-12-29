@@ -19,6 +19,7 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -75,7 +76,15 @@ class MainActivity : Activity() {
             }
         }
         web.addJavascriptInterface(Phone(), "Phone")
-        setContentView(web)
+        // From Android 15 on, the page would otherwise run under the status bar, the buttons and the keyboard.
+        val frame = FrameLayout(this)
+        frame.addView(web)
+        if (applicationInfo.targetSdkVersion >= 35) frame.setOnApplyWindowInsetsListener { v, i ->
+            val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+            v.setPadding(b.left, b.top, b.right, b.bottom)
+            WindowInsets.CONSUMED
+        }
+        setContentView(frame)
         web.loadUrl(PAGE)
         if (state == null) go(intent)
     }
@@ -185,15 +194,7 @@ class MainActivity : Activity() {
             ask(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), IMPORT)
         }
 
-        @JavascriptInterface fun update() { work.execute {
-            val c = this@MainActivity
-            val new = Updater.latest()
-            when {
-                new == null -> js("updating", "Couldn't check. Are you online?")
-                new <= Updater.current(c) -> js("updating", "You have the newest version")
-                else -> try { Updater.install(c) { js("updating", "$it") } } catch (e: Exception) { js("updating", "The download failed. Try again.") }
-            }
-        } }
+        @JavascriptInterface fun update() = runOnUiThread { Updater.run(this@MainActivity, work) { js("updating", it) } }
     }
 
     private fun shoot(code: Int) {

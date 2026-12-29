@@ -3,7 +3,6 @@
 
     <!-- Internet is only used by the app to look up a new barcode, for a plate photo you send yourself, and when you tap "Check for update". -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- A short buzz when the rest is over. -->
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -14,6 +13,7 @@
 
     <application
         android:allowBackup="true"
+        android:enableOnBackInvokedCallback="false"
         android:dataExtractionRules="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="Fitness"
@@ -39,7 +39,6 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
         </provider>
-        <receiver android:name=".UpdateReceiver" android:exported="false" />
         <!-- Home screen widgets. Only this phone's own system can talk to them. -->
         <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/w_today">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

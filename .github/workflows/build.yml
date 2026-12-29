@@ -38,7 +38,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         if: steps.secret.outputs.ready == 'yes'
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.11.1"
       - name: Create the signing key on the first run
         if: steps.secret.outputs.ready == 'yes'
         env:
@@ -62,13 +62,19 @@ jobs:
         working-directory: android
         env:
           KS_PASS: ${{ secrets.KS_PASS }}
-        run: gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace
+        run: gradle testDirectReleaseUnitTest assembleDirectRelease bundlePlayRelease --no-daemon --stacktrace
+      - name: Keep the Google Play version
+        if: steps.secret.outputs.ready == 'yes'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fitness-play
+          path: android/app/build/outputs/bundle/playRelease/app-play-release.aab
       - name: Publish as the "latest" release
         if: steps.secret.outputs.ready == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk body.apk
+          cp android/app/build/outputs/apk/direct/release/app-direct-release.apk body.apk
           echo "${{ github.run_number }}" > version.txt
           gh release delete latest -y --cleanup-tag || true
           gh release create latest body.apk version.txt \
