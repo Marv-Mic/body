@@ -43,7 +43,7 @@ class MainActivity : Activity() {
     private val work = Executors.newSingleThreadExecutor()
     private val asking = Executors.newSingleThreadExecutor()      // a slow answer never holds up the rest
     private lateinit var vault: Vault
-    private lateinit var pc: Sync
+    private lateinit var cloud: Cloud
     private lateinit var marks: Store
     private val syncing = Executors.newSingleThreadExecutor()
     private val plates by lazy { File(filesDir, "plates").apply { mkdirs() } }
@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         super.onCreate(state)
         store = Store(filesDir)
         vault = Vault(filesDir)
-        pc = Sync(Vault(filesDir, "pc.key"))
+        cloud = Cloud(assets.open("cloud.json").bufferedReader().use { it.readText() }, Vault(filesDir, "account.key"))
         marks = Store(filesDir, "sync.json")
         web = WebView(this)
         web.setBackgroundColor(getColor(R.color.bg))
@@ -143,18 +143,15 @@ class MainActivity : Activity() {
 
         @JavascriptInterface fun label() = runOnUiThread { shoot(LABEL) }
 
-        /* PC version: off until he scans the code on his own PC page. */
-        @JavascriptInterface fun syncOn(): Boolean = pc.on
+        /* PC version: off until he signs in with Google. */
+        @JavascriptInterface fun cloudReady(): Boolean = cloud.ready
+        @JavascriptInterface fun syncOn(): Boolean = cloud.on
+        @JavascriptInterface fun account(): String = cloud.account()
         @JavascriptInterface fun syncLoad(): String = marks.load()
         @JavascriptInterface fun syncSave(text: String) { try { marks.save(text) } catch (e: java.io.IOException) { } }
-        @JavascriptInterface fun syncOff() = pc.off()
-        @JavascriptInterface fun sync(text: String) { syncing.execute { js("synced", pc.send(text).put("n", JSONObject(text).optInt("n")).toString()) } }
-        @JavascriptInterface fun pair() = runOnUiThread {
-            val o = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).enableAutoZoom().build()
-            GmsBarcodeScanning.getClient(this@MainActivity, o).startScan()
-                .addOnSuccessListener { b -> say("Connecting..."); val t = b.rawValue ?: ""; syncing.execute { js("paired", pc.pair(t).toString()) } }
-                .addOnFailureListener { say("The scanner isn't ready. The first time, it needs internet for a moment to install.") }
-        }
+        @JavascriptInterface fun cloud(n: Int, op: String, body: String) { syncing.execute { js("answer", cloud.ask(op, body).put("n", n).toString()) } }
+        @JavascriptInterface fun signIn() = runOnUiThread { cloud.signIn(this@MainActivity, syncing) { r -> if (r != "cancel") js("signed", JSONObject().put(if (r == "ok") "ok" else "error", r).toString()) } }
+        @JavascriptInterface fun signOut() = runOnUiThread { cloud.signOut(this@MainActivity, syncing) }
 
         /* Photo of a plate: off until a key is put in. */
         @JavascriptInterface fun plateOn(): Boolean = vault.has

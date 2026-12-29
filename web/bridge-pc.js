@@ -1,7 +1,17 @@
-/* The page in Google Apps Script. Nothing is kept in the browser: everything comes from and goes to his own sheet. */
+/* The PC page. Signs in with Google and talks straight to his own Firebase. Nothing but the sign-in is kept in the browser. */
 const Bridge = (() => {
-  const run = (ok, bad) => google.script.run.withSuccessHandler(ok).withFailureHandler(bad || (() => App.toast('No connection to Google. Try again.')));
+  const auth = FB.initializeAuth(FB.initializeApp({ apiKey: CLOUD.apiKey, authDomain: CLOUD.projectId + '.firebaseapp.com', projectId: CLOUD.projectId }), { persistence: FB.indexedDBLocalPersistence, popupRedirectResolver: FB.browserPopupRedirectResolver });
+  const base = `projects/${CLOUD.projectId}/databases/(default)/documents`; let user = null, known = false;
+  FB.onAuthStateChanged(auth, u => { const was = user; user = u; known = true; if (was && !u) return location.reload(); App.signed(u ? '{"ok":true}' : '{}'); });
   return { pc: true, load: () => '', save() {}, build: () => 'PC', plateOn: () => false, plateDrop() {}, platesKeep() {}, link: u => window.open(u, '_blank', 'noopener'),
-    syncOn: () => true, syncLoad: () => '', syncSave() {}, sync: t => { const n = JSON.parse(t).n, say = r => App.synced(JSON.stringify({ ...JSON.parse(r), n })); run(say, () => say('{"error":"offline"}')).syncPage(t); },
-    pairCode: () => run(t => App.paircode(t)).pairCode(), phoneState: () => run(r => App.phone(r)).phoneState(), dropPhone: () => run(() => App.phone({ paired: false })).dropPhone() };
+    export: t => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = `body-${localDay()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); },
+    cloudReady: () => true, known: () => known, syncOn: () => !!user, account: () => ({ email: user.email, path: `${base}/users/${user.uid}` }), syncLoad: () => '', syncSave() {},
+    signIn: () => FB.signInWithPopup(auth, new FB.GoogleAuthProvider()).catch(e => { if (!/popup-closed|cancelled/.test(e.code)) App.signed('{"error":"google"}'); }), signOut: () => FB.signOut(auth),
+    async cloud(op, body) {
+      try {
+        const token = await user.getIdToken(), at = /^run/.test(op) ? `${base}/users/${user.uid}` : base;
+        const r = await fetch(`https://firestore.googleapis.com/v1/${at}:${op}`, { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        return { status: r.status, body: r.ok ? await r.json() : null };
+      } catch (e) { return { status: /user-token-expired|user-disabled|invalid-user-token/.test(e.code) ? 401 : 0 }; }
+    } };
 })();

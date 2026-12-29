@@ -53,6 +53,10 @@ dependencies {
     implementation("com.google.mlkit:text-recognition:16.0.1")
     // Google's own barcode screen; needs no camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Google's own sign-in window, for the PC version.
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
