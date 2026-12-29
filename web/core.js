@@ -564,9 +564,10 @@ function coach(S, today) {
 
 /* ---------- saved meals ---------- */
 const nf = (x, d = 0) => Number(x).toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: 0 });
-const amount = (f, g) => f.pc && Math.abs(g / f.pc[0] - Math.round(g / f.pc[0] * 2) / 2) < 0.02 ? `${nf(g / f.pc[0], 1)} ${f.pc[1]}${g / f.pc[0] > 1 ? 's' : ''} (${nf(g)} g)` : nf(g) + ' g';
+const sized = (f, one) => one && f.pc ? { ...f, pc: [one, ...f.pc.slice(1)] } : f;      // estimates are logged with what one of his really weighs
+const amount = (f, g) => f.pc && Math.abs(g / f.pc[0] - Math.round(g / f.pc[0] * 2) / 2) < 0.02 ? `${nf(g / f.pc[0], 1)} ${g / f.pc[0] > 1 ? f.pc[2] || f.pc[1] + 's' : f.pc[1]} (${nf(g)} g)` : nf(g) + ' g';
 /* A saved meal as entries to log. Foods still in the list use today's numbers, so a corrected label counts here too. */
-const mealItems = (S, m) => m.items.map(i => { const f = i.fid && findFood(S, i.fid); return f ? { n: f.n, fid: f.id, g: i.g, amt: amount(f, i.g), ...portion(f, i.g) } : { ...i }; });
+const mealItems = (S, m) => m.items.map(i => { const f = i.fid && findFood(S, i.fid); return f ? { n: f.n, fid: f.id, g: i.g, ...(i.one ? { one: i.one } : {}), amt: amount(sized(f, i.one), i.g), ...portion(f, i.g) } : { ...i }; });
 const mealItem = l => { const { id, d, meal, ...x } = l; return x; };
 const sameMeal = (a, b) => a.length === b.length && a.every(x => b.some(y => (x.fid || x.n) === (y.fid || y.n) && Math.abs(x.g - y.g) < 1));
 function findMeals(S, q) { const w = plain(q || '').trim(); return S.meals.filter(m => !w || plain(m.n + ' ' + m.items.map(i => i.n).join(' ')).includes(w)).sort((a, b) => (b.t || 0) - (a.t || 0)); }
