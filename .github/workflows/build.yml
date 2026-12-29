@@ -3,7 +3,7 @@ name: Build body app
 on:
   push:
     branches: [main]
-    paths: ["android/**", "web/**", "tools/**", ".github/workflows/build.yml"]
+    paths: ["android/**", "web/**", "tools/**", "cloud.json", ".github/workflows/build.yml"]
   workflow_dispatch:
 
 permissions:
@@ -72,3 +72,25 @@ jobs:
           gh release create latest body.apk version.txt \
             --title "Body app (build ${{ github.run_number }})" \
             --notes "Download body.apk on your phone and open it to install. After that, update from inside the app."
+
+  # The PC page: the same screens, no data in it. Only once cloud.json names a Firebase project.
+  page:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - id: on
+        run: |
+          if [ "$(tr -d '[:space:]' < cloud.json)" = "null" ]; then exit 0; fi
+          python3 tools/build.py pc site/index.html && echo "yes=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.on.outputs.yes
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        if: steps.on.outputs.yes
