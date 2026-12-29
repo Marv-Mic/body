@@ -90,3 +90,5 @@ svg.ch{display:block;width:100%;height:210px;touch-action:pan-y}svg.ch text{fill
 .micb{position:absolute;right:8px;bottom:8px;width:48px;height:48px;border-radius:50%;background:var(--soft);color:var(--acc)}
 .part{padding:14px 0 6px;border-top:1px solid var(--line)}h3+.part{border:0;padding-top:4px}.part .g small{display:block;font-weight:400}.part .seg{margin-top:8px}.part .g{text-align:left}
 .sayit{margin-top:8px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.vs img,.shs img,.shot{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:16px;background:var(--soft)}.vs>div{min-width:0;text-align:center}.vs select{margin-top:8px;padding:0 8px;font-size:15px;text-align:center}.vs small{display:block;margin-top:6px}
+.shs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.shs button{min-width:0;text-align:center}.shs small{display:block;margin-top:6px}.shot{object-fit:contain;margin-top:14px;border-radius:26px}h2>small{display:block;font-weight:400}
