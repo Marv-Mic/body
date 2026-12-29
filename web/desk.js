@@ -6,7 +6,7 @@ if (Bridge.desk) {      // the preview shows what the PC page has: no camera, an
   delete Bridge.label; delete Bridge.scan; delete Bridge.front; const l = Bridge.load;
   Bridge.load = () => { const S = JSON.parse(l()); S.foods = [['Skyr, plain', 'Preview dairy', 63, 11, 4, 0.2, 0, 1], ['Semi-skimmed milk', 'Preview dairy', 47, 3.3, 4.9, 1.6, 0, 1], ['Water crackers', 'Sample bakery', 411, 10.5, 76, 6.4, 3.4, 1], ['Whey, vanilla', 'Sample sports', 385, 76, 7.5, 5.8, 1, 1], ['Rye bread', 'Sample bakery', 214, 6.2, 39, 1.6, 8.5, 1], ['Chicken rice bowl', 'My dish', 148, 12.4, 17.2, 2.9, 0.8]].map(([n, brand, k, p, c, f, fib, code], i) => ({ id: 'mx' + i, n, brand, k, p, c, f, fib, ...(code ? { code: '500000000010' + i } : {}), chk: today() })); return JSON.stringify(S); };
 }
-const DTABS = [['today', 'Today', 'today'], ['weight', 'Weight', 'weight'], ['train', 'Training', 'train'], ['foods', 'My foods', 'apple'], ['coach', 'Coach', 'coach']];
+const DTABS = [['today', 'Today', 'today'], ['macros', 'Macros', 'macros'], ['weight', 'Weight', 'weight'], ['train', 'Training', 'train'], ['foods', 'My foods', 'apple'], ['coach', 'Coach', 'coach']];
 let forMeal = null, dlift = null, dfood = '';
 const dhead = (t, sub, x = '') => `<header><div class="g"><small>${sub}</small><h1>${t}</h1></div>${x}</header>`;
 const stat = (n, v, u, s, c = '') => `<div class="card stat"><small>${n}</small><b class="${c}">${v}${u ? `<i>${u}</i>` : ''}</b><small>${s}</small></div>`;
@@ -44,6 +44,10 @@ const setsCard = cols => S.workouts.length ? `<section class="card"><h3>Sets per
 const waiting = () => none('Nothing from your phone yet', 'Open Fitness on your phone with internet and check that Settings > PC version says "In step". Your plan, weight and training then appear here.');
 
 const DVIEW = {
+  macros() {
+    const m = macParts();
+    return dhead('Macros', m.sub, `<div style="width:320px">${m.seg}</div><div class="row days">${m.nav}</div>`) + (S.profile ? '' : waiting()) + `<div class="cols macs"><div>${m.say}${m.macros}${m.over}</div>${m.add ? `<div>${m.add}</div>` : ''}<div>${m.vit}</div><div>${m.min}${m.add ? m.fine : ''}</div>${m.add ? '' : `<div>${m.fine}</div>`}</div>${m.foot.replace('Tap', 'Click')}`;
+  },
   today() {
     const p = S.profile && planFor(S, day), L = dayLog(S, day), e = totals(L), now = day === today(), left = p ? p.k - e.k : 0, R = 66, C = 2 * Math.PI * R, part = (S.days[day] || {}).partial, tips = now && p ? coach(S, day) : [], fits = now && p && new Date().getHours() >= 15 ? whatFits(S, day) : [];
     const mac = (n, k, v, t) => `<div><div class="mb"><b>${n}</b><span class="n">${nf(v)}${t ? ` of ${t}` : ''} g</span></div><div class="bar"><i style="width:${t ? Math.min(100, v / t * 100) : 0}%;background:var(--${k})"></i></div></div>`;

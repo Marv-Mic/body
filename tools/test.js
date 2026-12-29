@@ -69,4 +69,13 @@ test('plate answer is made safe',()=>{const l=plateItems([{name:'Chicken',match:
   A.equal(l.length,4);A.equal(l[0].x.k,165);A.equal(l[0].fid,'u05064');A.equal(l[1].x.k,170);A(l[1].hid);A.equal(l[2].g,2000);A(l[2].x.p+l[2].x.c<=100.1);A.equal(l[3].x.k,85);A.deepEqual(plateItems('x'),[])});
 test('coach says when a week is mostly photo guesses',()=>{const go=est=>{const{S}=live(2500,20);S.log.forEach(l=>est&&(l.est=true));return coach(S,'2026-09-21').some(t=>/guessed from photos/.test(t.t))};A(go(true));A(!go(false))});
 test('widget numbers',()=>{const S=blank();A.deepEqual(widgetData(S,'2026-12-28'),{});review(S,'2026-12-28');S.log.push({d:'2026-12-28',k:500.4,p:30,c:50,f:10});let g=widgetData(S,'2026-12-28');A.equal(g.ek,500);A.equal(g.k,planFor(S,'2026-12-28').k);A(g.w.sets>0&&g.last==='');S.train={days:3,custom:[]};g=widgetData(S,'2026-12-28');A(!g.w);S.train=null;A(!widgetData(S,'2026-12-28').w)});
+test('macros page: a verdict only when enough of the food lists the nutrient',()=>{const S=blank(),T='2026-12-28';review(S,T);S.used={};
+  const day=(d,l)=>l.forEach(([fid,g,nu])=>{const f=FOODS.find(x=>x.id===fid)||{n:'Own',k:200,p:8,c:20,f:5,fib:null};S.log.push({d,fid,g,n:f.n,k:f.k*g/100,p:f.p*g/100,c:f.c*g/100,f:f.f*g/100,fib:f.fib==null?null:f.fib*g/100,...(nu?{nu}:{})})});
+  const plain=[['u20445',900],['u05064',500],['u04053',30]];day('2026-12-26',plain);day('2026-12-27',plain);A.deepEqual(nuWeek(S,T),[]);day('2026-12-25',plain);
+  const get=k=>nuWeek(S,T).find(d=>d.k===k);A.equal(get('vc').is,'low');A.equal(get('va').is,'low');A.equal(get('fib').is,'low');A.equal(get('b3').is,'ok');A.equal(get('i').is,'unk');A.equal(get('b6').is,'ok');
+  day('2026-12-24',plain);A(coach(S,T).some(t=>/^Low in /.test(t.t)));console.log('   '+coach(S,T).find(t=>/^Low in /.test(t.t)).b);
+  for(const d of['2026-12-24','2026-12-25','2026-12-26','2026-12-27'])day(d,[['own',500]]);A.equal(get('vc').is,'unk');
+  for(const d of['2026-12-24','2026-12-25','2026-12-26','2026-12-27'])day(d,[['own',1,{salt:9,vc:120}]]);A.equal(get('salt').is,'over');A.equal(get('vc').is,'ok')});
+test('food ideas are realistic and useful',()=>{const S=blank();S.used={};for(const k of['fib','va','vc','vd','ve','b9','b12','ca','fe','mg','k','se','zn']){const need=nuNeed(k,S,2400,'2026-12-28'),l=nuIdeas(S,k,need);A(l.length,k);console.log('   '+k,l.map(x=>x.food.n+' '+x.g+'g '+Math.round(x.v/need*100)+'%').join(' | '))}
+  A.equal(nuNeed('fe',{profile:{sex:'f',born:1990}},2000,'2026-01-01'),16);A.equal(nuNeed('fe',{profile:{sex:'f',born:1960}},2000,'2026-01-01'),11)});
 console.log(n,'passed');
