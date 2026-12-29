@@ -1,6 +1,6 @@
 /* Preview only: a made-up person, and stand-ins for the camera. Nothing is kept. */
 const Bridge = {
-  preview: true, save() {}, build: () => 'preview', export: () => App.toast('In the app, this saves a file where you choose'), import: () => App.toast('In the app, this opens a saved copy'), update: () => setTimeout(() => App.toast('In the app, this installs new versions'), 500),
+  preview: true, save() {}, build: () => 'preview', export: () => App.toast('In the app, this saves a file where you choose'), import: () => App.toast('In the app, this opens a saved copy'), update: () => { let n = 0; const t = setInterval(() => { App.updating(String(n = Math.min(100, n + 4))); if (n === 100) { clearInterval(t); setTimeout(() => App.updating('In the app, Android now asks you to install it'), 1200); } }, 120); },
   widget() {}, pin: () => App.toast('In the app, this puts it on your home screen'),
   cloudReady: () => true, syncOn: () => false, syncLoad: () => '', syncSave() {}, signIn: () => App.toast('In the app, this opens Google\'s sign-in'),
   plateOn: () => false, plateKey: () => App.toast('In the app, you paste your key here'), plateOff() {}, plateDrop() {}, platesKeep() {}, plate: () => { App.toast('Sample plate, no real photo is taken'); App.plated('p' + Date.now().toString(36)); },

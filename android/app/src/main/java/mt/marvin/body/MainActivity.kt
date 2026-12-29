@@ -189,9 +189,9 @@ class MainActivity : Activity() {
             val c = this@MainActivity
             val new = Updater.latest()
             when {
-                new == null -> say("Couldn't check. Are you online?")
-                new <= Updater.current(c) -> say("You have the newest version")
-                else -> { say("Downloading build $new..."); try { Updater.install(c) } catch (e: Exception) { say("The download failed. Try again.") } }
+                new == null -> js("updating", "Couldn't check. Are you online?")
+                new <= Updater.current(c) -> js("updating", "You have the newest version")
+                else -> try { Updater.install(c) { js("updating", "$it") } } catch (e: Exception) { js("updating", "The download failed. Try again.") }
             }
         } }
     }
