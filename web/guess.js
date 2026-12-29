@@ -25,12 +25,13 @@ const CASE = ['e26', 'u18069', 'u18075', 'u18029', 'u18413', 'e27', 'e06', 'e07'
 const NUMS = { half: .5, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, couple: 2, quarter: .25 };
 const LESS = /^(little|bit|small|few|light|thin|touch|dash|drizzle|pinch|sprinkle|tiny|less|mini|splash|hint)$/, MORE = /^(lot|lots|loads|big|large|plenty|heaps|thick|double|extra|loaded|huge|generous|much|tons|full)$/;
 const UNIT = { spoon: 15, spoonful: 15, tablespoon: 15, tbsp: 15, tbs: 15, teaspoon: 5, tsp: 5, handful: 30, cup: 200, palm: 120, fist: 150, ladle: 120, scoop: 60 }, PIECE = /^(piece|slice|x)s?$/;
-const SKIP = new Set('a an the and with some of my homemade home made grilled boiled roasted roast cooked baked steamed toasted chopped sliced shredded grated diced melted raw inside in it its it\'s is on top i im i\'m had have having ate eat eating eaten think about maybe roughly probably like also has there there\'s was are this that fresh leftover leftovers hot cold warm spicy seasoned herbs herb spice spices salt paprika cumin oregano parsley basil coriander mint lemon lime vinegar chilli chili for lunch dinner breakfast snack today just around bowl plate dish meal mixed plain normal regular size sized medium amount put filled stuffed then plus to so um uh erm okay ok or more kind sort got from you know me we by some amount half-ish what looks look see can at least not too very really quite pretty side served bed over each diced cubed cube cubes chunk chunks strip strips fillet fillets minced crushed pieces lean pulled marinated smoked tea water black'.split(' '));
+const SKIP = new Set('a an the and with some of my homemade home made grilled boiled roasted roast cooked baked steamed toasted chopped sliced shredded grated diced melted raw inside in it its it\'s is on top i im i\'m had have having ate eat eating eaten think about maybe roughly probably like also has there there\'s was are this that fresh leftover leftovers hot cold warm spicy seasoned herbs herb spice spices salt paprika cumin oregano parsley basil coriander mint lemon lime vinegar chilli chili for lunch dinner breakfast snack today just around bowl plate dish meal mixed plain normal regular size sized medium amount put filled stuffed then plus to so um uh erm okay ok or more kind sort got from you know me we by some amount half-ish what looks look see can at least not too very really quite pretty side served bed over each approximately approx here contains contain containing contained which who used using use includes include including consisting consists made make making any that\'s and\'or if but so-called while where what\'s these those they them one\'s estimate guess say said drank drink drinking drizzled spread topped covered sprinkled wrapped freshly lightly finely fully total altogether together extra-virgin side starter main course tasty nice really actually basically diced cubed cube cubes chunk chunks strip strips fillet fillets minced crushed pieces lean pulled marinated smoked tea water black'.split(' '));
 /* Words that together name one food: the animal and what was made of it. "Beef kebab meat" is kebab, "chicken kebab" is chicken. */
 const ANIMAL = { u23610: 'beef', u10027: 'pork', u17014: 'lamb', u05064: 'chicken', u05098: 'chicken', u05220: 'turkey', u17179: 'rabbit' }, FORM = ['e31', 'e28', 'u07064', 'e11', 'e30'], CURED = ['u10862', 'u10149', 'e33'], RED = ['beef', 'lamb', 'pork'];
 function oneFood(a, b) {      // two hits next to each other: the part they make together, or nothing
   const A = a.part && a.part.id, B = b.part && b.part.id; if (!A || !B) return null;
   const an = ANIMAL[A], bn = ANIMAL[B], mix = (n, id) => n && (FORM.includes(id) ? (RED.includes(n) || ['u07064', 'e11', 'e30'].includes(id) ? id : n === 'chicken' ? 'u05098' : 'u05220') : CURED.includes(id) && !RED.includes(n) ? id : null);
+  if (sortOf(A) === 'cheese' && b.said === 'cheese') return A;      // parmesan cheese
   if (an && bn && an === bn) return an === 'chicken' ? 'u05098' : A;
   if (FORM.includes(A) && FORM.includes(B)) return B;
   if (bn && a.said === 'steak') return B;
@@ -56,25 +57,39 @@ function ownFood(S, p) {
 const near5 = g => g >= 30 ? Math.round(g / 5) * 5 : Math.max(1, Math.round(g));
 const sizesFor = (g, fixed) => fixed ? [near5(g * .75), near5(g), near5(g * 1.35)] : [near5(g * .6), near5(g), near5(g * 1.6)];
 
+/* What one of them weighs, when he counts them. */
+const EACH = { nugget: 17, 'chicken nugget': 17, meatball: 30, 'chicken wing': 35, 'chicken strip': 35, 'chicken goujon': 35, sausage: 65, 'pork sausage': 65, onion: 110, 'red onion': 110, tomato: 123, carrot: 61, pepper: 119, 'bell pepper': 119, 'red pepper': 119, 'green pepper': 119, avocado: 136, potato: 150, 'boiled potato': 150, 'roast potato': 50, 'potato wedge': 25, wedge: 25, courgette: 196, cucumber: 300, mushroom: 18, olive: 4, prawn: 8, shrimp: 8, almond: 1.2, walnut: 4, date: 24, crisp: 2 };
+const eachOf = said => { const l = said.split(' '), w = l.pop(); for (const v of stems(w)) { const k = [...l, v].join(' '); if (Object.hasOwn(EACH, k)) return EACH[k]; } return 0; };
+/* "A hundred and fifty grams", "one and a half wraps", "1/2 an avocado" as numbers. */
+const TENS = { ten: 10, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 }, ONES = 'one two three four five six seven eight nine'.split(' ');
+function digits(t) {
+  const n = w => w == null ? 0 : TENS[w] || ONES.indexOf(w) + 1, T = Object.keys(TENS).join('|'), O = ONES.join('|');
+  return t.replace(new RegExp(`\\b(?:(a|${O}) hundred)(?:(?: and)? (${T})?(?:[ -]?(${O}))?)?\\b(?= )`, 'g'), (m, h, a, b) => ` ${(h === 'a' ? 1 : n(h)) * 100 + n(a) + n(b)} `)
+    .replace(new RegExp(`\\b(${T})(?:[ -](${O}))?\\b`, 'g'), (m, a, b) => ` ${n(a) + n(b)} `)
+    .replace(new RegExp(`\\b(\\d+|${O}) and a half\\b`, 'g'), (m, a) => ` ${(+a || n(a)) + .5} `).replace(/(^|\s)1\/2\b/g, ' half ').replace(/(^|\s)1\/4\b/g, ' quarter ').replace(/\b(?:to|pan|stir|deep)[ -]fry\b/g, ' fried ');
+}
 function readMeal(S, text) {
-  const fixes = [], T = heardRight(plain(text), fixes).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*(g|gr|grams?|ml|kg)\b/g, '$1 g ').replace(/½/g, ' half ').replace(/\b(and a half)\b/g, ' ').replace(/salt and pepper|black pepper/g, ' ').replace(/\b(fish|salt) and (chips?|pepper)\b/g, '$1~and~$2').replace(/\b(?:lemon|lime) juice\b/g, ' ').replace(/\bwith\b|\bplus\b|\.(?!\d)|;/g, ' || ').replace(/[,+&\n]|\band\b/g, ' | ').replace(/~/g, ' ').replace(/[^a-z0-9.|' -]/g, ' ').split(/\s+/).filter(Boolean).map(w => w.replace(/^'|'$/g, ''));
+  const fixes = [], T = digits(heardRight(plain(text).replace(/[\u2018\u2019]/g, "'"), fixes)).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*(?:g|gr|grams?|grammes?|ml)\b/g, '$1 g ').replace(/½/g, ' half ').replace(/salt and pepper|black pepper/g, ' ').replace(/\b(fish|salt) and (chips?|pepper)\b/g, '$1~and~$2').replace(/\b(?:lemon|lime) juice\b/g, ' ').replace(/\bwith\b|\bplus\b|\.(?!\d)|;/g, ' || ').replace(/[,+&\n]|\band\b/g, ' | ').replace(/~/g, ' ').replace(/[^a-z0-9.|' -]/g, ' ').split(/\s+/).filter(Boolean).map(w => w.replace(/^'|'$/g, ''));
   const found = [], unknown = [], no = new Set(), fixed = new Set(); let q = {}, carry = {}, seg = 0, fried = false, i = 0, neg = false;
+  const late = () => { const p = found.at(-1); if (q.size && !q.n && !q.g && !q.u && p && p.seg === seg && !p.q.size) p.q.size = q.size; };      // "the wrap is large"
   while (i < T.length) {
-    if (T[i][0] === '|') { if (T[i] === '||') carry.size = 0; if (!(q.n || q.g || q.u)) q = {}; neg = false; seg++; i++; continue; }
+    if (T[i][0] === '|') { if (T[i] === '||') carry.size = 0; late(); if (!(q.n || q.g || q.u)) q = {}; neg = false; seg++; i++; continue; }
     let hit = null, len = 0;
     for (let n = Math.min(4, T.length - i); n > 0 && !hit; n--) { const l = T.slice(i, i + n); if (l.some(x => x[0] === '|')) continue; hit = lookWord(l.join(' ')); len = n; }
     const w = T[i];
-    if (!hit && !/^(fried|without|minus|except)$/.test(w) && !SKIP.has(w) && w.length > 4 && !LESS.test(w) && !MORE.test(w) && !Object.hasOwn(UNIT, stems(w).at(-1)) && !Object.hasOwn(NUMS, w)) { const v = VOCAB.find(v => stems(w).some(x => near(x, v))); if (v && v !== w && !fixed.has(i)) { fixed.add(i); fixes.push([w, v]); T[i] = v; continue; } }
+    if (!hit && !/^(fried|without|minus|except|doesn't|didn't|isn't|wasn't|haven't|hasn't)$/.test(w) && !SKIP.has(w) && w.length > 4 && !LESS.test(w) && !MORE.test(w) && !Object.hasOwn(UNIT, stems(w).at(-1)) && !Object.hasOwn(NUMS, w)) { const v = VOCAB.find(v => stems(w).some(x => near(x, v))); if (v && v !== w && !fixed.has(i)) { fixed.add(i); fixes.push([w, v]); T[i] = v; continue; } }
     if (hit) {
       const said = T.slice(i, i + len).join(' '); i += len;
-      if (neg) { for (const p of hit.part ? [hit.part] : []) no.add(p.id); neg = false; q = {}; continue; }
+      if (neg) { for (const p of hit.part ? [hit.part] : []) no.add(p.id); neg = /^n?or$/.test(T[i] || ''); q = {}; continue; }
       const prev = found.at(-1), free = !(q.n || q.g || q.u || q.size), joined = prev && prev.seg === seg && prev.end === i - len && free && oneFood(prev, { ...hit, said });
       if (joined) { prev.part = PARTS.find(x => x.id === joined); prev.said += ' ' + said; prev.end = i; continue; }
       if (hit.hold && /burger$/.test(said) && prev && prev.end === i - len && prev.part && ANIMAL[prev.part.id] === 'beef') { q = { ...prev.q, ...q }; found.pop(); }      // a beef burger is a burger
       if (hit.part) { const k = sortOf(hit.part.id); if (!free) carry = { size: q.size || 0, k }; else if (carry.size && carry.k === k && k) q = { size: carry.size }; else carry.size = 0; }
       found.push({ ...hit, said, q, seg, end: i }); q = {}; continue;
     }
-    if (/^(no|without|minus|except)$/.test(w)) neg = true;
+    if (/^(no|without|minus|except|doesn't|don't|didn't|isn't|wasn't|haven't|hasn't|zero)$/.test(w)) neg = true;
+    else if (neg && w === 'sauce') { for (const x of ASK[0][2]) no.add(x); neg = /^n?or$/.test(T[i + 1] || ''); }
+    else if (neg && !SKIP.has(w)) neg = false;
     else if (/^not$/.test(w) && /^(much|many|a)$/.test(T[i + 1] || '')) { i++; if (T[i] === 'a') i++; const p = found.at(-1), nx = T[i + 1]; if (nx && nx[0] !== '|') q.size = -1; else if (p) p.q.size = -1; }
     else if (/^\d+(\.\d+)?$/.test(w)) { if (T[i + 1] === 'g') { q.g = +w; i++; } else q.n = +w; }
     else if (Object.hasOwn(NUMS, w)) q.n = w === 'half' && q.n ? q.n + .5 : NUMS[w];
@@ -86,13 +101,14 @@ function readMeal(S, text) {
     else if (!PIECE.test(w) && !SKIP.has(w) && w !== 'g' && w.length > 1) unknown.push(w);
     i++;
   }
+  late();
   // "chicken wrap": the wrap holds the rest, whatever came first
   const holds = x => x.hold ? x.said !== 'salad' && !/^salads?$/.test(x.said) : CASE.includes(x.part.id), box = found.find(holds), others = found.filter(x => x !== box), inside = !!box && others.length > 0;
   const first = box && found[found.indexOf(box) - 1]; if (first && first.seg === box.seg && !first.q.g && !first.q.u && !box.q.n) { box.q = { ...first.q, ...box.q }; first.q = {}; }      // "2 big chicken wraps"
   let times = 1, big = 1;
   if (box && (others.length || box.hold)) { if (box.q.n && !/bread|toast|hobz/.test(box.said)) times = box.q.n; if (box.q.size) big = box.q.size > 0 ? 1.3 : .7; }
   const items = [], put = (p, q, said) => {
-    const f = ownFood(S, p), size = q.size || 0, base = inside || box && box.hold ? p.inn : p.plate, own1 = f && f.pc && p.one ? f.pc[0] : p.one, pk = p.spoon || 0; let g = p.one && !q.n ? base / p.one * own1 : base, how = 'guess';
+    const f = ownFood(S, p), size = q.size || 0, base = inside || box && box.hold ? p.inn : p.plate, own1 = f && f.pc && p.one ? f.pc[0] : p.one || q.n && eachOf(said), pk = p.spoon || 0; let g = p.one && !q.n ? base / p.one * own1 : base, how = 'guess';
     if (q.g) { g = q.g; how = 'said'; }
     else if (q.u) { const u = q.u, s = UNIT[u]; g = (q.n || 1) * (/^(spoon|spoonful|tablespoon|tbsp|tbs)$/.test(u) ? pk || 15 : /^(teaspoon|tsp)$/.test(u) ? (pk || 15) / 3 : u === 'handful' && ['u11252', 'u11959', 'u11457'].includes(p.id) ? 20 : s); how = 'count'; }
     else if (q.n) { g = own1 ? q.n * own1 : base * q.n; how = own1 ? 'count' : 'guess'; }
@@ -101,7 +117,7 @@ function readMeal(S, text) {
   };
   for (const x of found) {
     const q = x === box && times !== 1 ? { size: x.q.size } : x.q;
-    if (x.part) put(box && box.hold && /burger/.test(box.said) && x.part.id === 'u23610' && !/steak/.test(x.said) ? BYWORD.get('patty') : x.part, x === box && box.q.size && others.length ? { ...q, size: 0 } : q);
+    if (x.part) put(box && box.hold && /burger/.test(box.said) && x.part.id === 'u23610' && !/steak/.test(x.said) ? BYWORD.get('patty') : x.part, x === box && box.q.size && others.length ? { ...q, size: 0 } : q, x.said);
     else for (const [k, w] of x.hold.entries()) if (!(k && w === x.hold[0])) { const p = BYWORD.get(w); if (w === 'patty' && others.some(o => o.part && /^(u05|e30|u15|e29|e32|u16426|u23|u10|u17)/.test(o.part.id))) continue; if (['u18069'].includes(p.id) && others.some(o => o.part && CASE.includes(o.part.id))) continue; put(p, {}); }
   }
   if (fried && !items.some(x => ['u04053', 'u04506', 'u21138', 'e30', 'u01128', 'u07064'].includes(x.p))) put(BYWORD.get('oil'), {});
