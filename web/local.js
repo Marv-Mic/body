@@ -53,6 +53,10 @@ const LOCAL = [
   ['e50', 'Coleslaw', 'cabbage salad mayonnaise', 153, 1, 13, 9.9, 1.9, null, null, 'the USDA food tables'],
   ['e51', 'Pork ribs, roasted', 'spare ribs costine majjal', 361, 20.9, 0, 30.9, 0, null, null, 'the USDA food tables, weighed without bones'],
   ['e52', 'Meatballs, cooked', 'pulpetti polpette', 286, 14.4, 5.8, 22.2, 2.3, null, null, 'the USDA food tables, for ready-made ones'],
-  ['e53', 'Roast duck, with skin', 'papra anatra', 337, 19, 0, 28.4, 0, null, null, 'the USDA food tables, weighed without bones']
+  ['e53', 'Roast duck, with skin', 'papra anatra', 337, 19, 0, 28.4, 0, null, null, 'the USDA food tables, weighed without bones'],
+  ['e54', 'Breadcrumbs, dry', 'panko crumbs coating pangrattato', 395, 13.4, 67.5, 5.3, 4.5, [7, 'tablespoon'], null, 'the USDA food tables'],
+  ['e55', 'Curry sauce', 'curry tikka masala korma', 111, 1.8, 9.5, 7, 1.5, null, null, 'typical curry sauces, which vary a lot'],
+  ['e56', 'Gravy or stew sauce', 'gravy stew casserole', 52, 1.2, 5, 3, 0.2, null, null, 'typical gravy'],
+  ['e57', 'Pancake, plain', 'crepe pancakes', 227, 6.4, 27.5, 9.7, 0.8, [40, 'pancake'], null, 'the USDA food tables, homemade', [[40, 'Small'], [75, 'Large']]]
 ].map(([id, n, a, k, p, c, f, fib, pc, nu, est, sz]) => ({ id, n, a, k, p, c, f, fib, ...(pc ? { pc } : {}), ...(nu ? { nu } : {}), est, ...(sz ? { sz } : {}) }));
 FOODS.push(...LOCAL);
