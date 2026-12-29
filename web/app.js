@@ -63,7 +63,7 @@ const close = (n = 1) => { stack.splice(-n); F = stack.length ? stack[stack.leng
 /* ---------- drawing ---------- */
 function draw() {
   LIMITS = S.limits; if (pull && !stack.length) later(50);
-  if (!ready) { $('#nav').hidden = true; app.innerHTML = `<div class="gate"><h1>Fitness</h1>` + (!Bridge.known() ? '<p>Opening...</p>' : !Bridge.syncOn() ? '<p>Your food, weight and training, the same as on your phone.</p><button class="pill main" style="margin-top:14px" data-a="signin">Sign in with Google</button>' : `<p class="sy">${h(syncText())}</p>${M.err ? '<div class="row" style="margin-top:14px"><button class="pill main" data-a="syncnow">Try again</button><button class="pill" data-a="signout">Sign out</button></div>' : ''}`) + '</div>'; return; }
+  if (!ready) { document.body.classList.remove('desk'); $('#nav').hidden = true; app.innerHTML = `<div class="gate"><h1>Fitness</h1>` + (!Bridge.known() ? '<p>Opening...</p>' : !Bridge.syncOn() ? '<p>Your food, weight and training, the same as on your phone.</p><button class="pill main" style="margin-top:14px" data-a="signin">Sign in with Google</button>' : `<p class="sy">${h(syncText())}</p>${M.err ? '<div class="row" style="margin-top:14px"><button class="pill main" data-a="syncnow">Try again</button><button class="pill" data-a="signout">Sign out</button></div>' : ''}`) + '</div>'; return; }
   if (!S.profile && !Bridge.pc) { $('#nav').hidden = true; if (!stack.length) stack = [{ name: 'setup', data: F = { goal: 'lose', pace: 'normal', sex: null, activity: 'some' } }]; app.innerHTML = ''; return drawSheet(); }
   if (seenDay !== today()) { if (!day || day === seenDay) day = today(); seenDay = today(); }
   if (review(S, today())) save();
