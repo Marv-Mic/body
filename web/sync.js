@@ -1,7 +1,8 @@
 /* Keeps the phone, the PC and the copy in the cloud the same. Every entry is one record with its own id and the time it was last changed.
    The newest change to a record wins, a deletion is remembered as a change, and sending the same thing twice changes nothing. */
 const SYNC = { log: ['log', 'id'], food: ['foods', 'id'], day: ['days'], profile: ['profile', 1], weight: ['weights'], plan: ['plans', 'd'],
-  train: ['train', 1], home: ['home', 1], workout: ['workouts', 'id'], ex: ['exs'], note: ['notes'], limit: ['limits'] };
+  train: ['train', 1], home: ['home', 1], workout: ['workouts', 'id'], ex: ['exs'], note: ['notes'], limit: ['limits'],
+  meal: ['meals', 'id'], size: ['sizes'] };
 const freshSync = () => ({ at: 0, seen: false, max: 1, b: {}, last: 0 });   // b: key -> [fingerprint, changed at, sent?]
 const print = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ a >>> 16, 2246822507) ^ Math.imul(b ^ b >>> 13, 3266489909); b = Math.imul(b ^ b >>> 16, 2246822507) ^ Math.imul(a ^ a >>> 13, 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
 const kindOf = k => k.slice(0, k.indexOf(':'));
@@ -10,7 +11,7 @@ function records(S) {
   const m = new Map();
   for (const [k, [f, id]] of Object.entries(SYNC)) {
     if (id === 1) { if (S[f]) m.set(k + ':', JSON.stringify(S[f])); }
-    else if (id) S[f].forEach(x => m.set(`${k}:${x[id]}`, JSON.stringify(x)));
+    else if (id) (S[f] || []).forEach(x => m.set(`${k}:${x[id]}`, JSON.stringify(x)));
     else for (const i in S[f] || {}) m.set(`${k}:${i}`, JSON.stringify(S[f][i]));
   }
   return m;
@@ -30,8 +31,8 @@ const isNews = (M, c) => { const b = M.b[c.k]; return Object.hasOwn(SYNC, kindOf
 function putRecord(S, k, v) {
   const kind = kindOf(k), id = k.slice(kind.length + 1), [f, by] = SYNC[kind], o = v == null ? null : JSON.parse(v);
   if (by === 1) S[f] = o;
-  else if (by) { const i = S[f].findIndex(x => x[by] === id); if (!o) { if (i >= 0) S[f].splice(i, 1); } else if (o[by] !== id) return; else if (i >= 0) S[f][i] = o; else S[f].push(o); }
-  else if (!o) delete S[f][id]; else S[f][id] = o;
+  else if (by) { S[f] = S[f] || []; const i = S[f].findIndex(x => x[by] === id); if (!o) { if (i >= 0) S[f].splice(i, 1); } else if (o[by] !== id) return; else if (i >= 0) S[f][i] = o; else S[f].push(o); }
+  else { S[f] = S[f] || {}; if (!o) delete S[f][id]; else S[f][id] = o; }
 }
 /* Takes in what the other side changed. On a tie the cloud is right, so a freshly set up phone can't overwrite older data. Returns how many records are different now. */
 function merge(S, M, list) {
