@@ -42,6 +42,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var page: FrameLayout
     private var camera: Camera? = null
+    private var poser: Poser? = null
+    private lateinit var shots: Shots
     private var wanted: String? = null      // what to scan once he has allowed the camera
     private lateinit var store: Store
     private val work = Executors.newSingleThreadExecutor()
@@ -61,6 +63,7 @@ class MainActivity : Activity() {
         super.onCreate(state)
         store = Store(filesDir)
         vault = Vault(filesDir)
+        shots = Shots(filesDir)
         cloud = Cloud(assets.open("cloud.json").bufferedReader().use { it.readText() }, Vault(filesDir, "account.key"))
         marks = Store(filesDir, "sync.json")
         web = WebView(this)
@@ -96,13 +99,14 @@ class MainActivity : Activity() {
     /** A tap on a widget. Only the names of the widgets are let through. */
     private fun go(i: Intent) { i.getStringExtra("go")?.let { if (it in Widgets.KINDS) js("go", it) } }
 
-    override fun onResume() { super.onResume(); camera?.live(true); if (ready) js("resume") }
-    override fun onPause() { camera?.live(false); super.onPause() }
+    override fun onResume() { super.onResume(); camera?.live(true); poser?.live(true); if (ready) js("resume") }
+    override fun onPause() { camera?.live(false); poser?.live(false); super.onPause() }
 
-    override fun onDestroy() { camera?.close(); web.destroy(); work.shutdown(); asking.shutdown(); syncing.shutdown(); super.onDestroy() }
+    override fun onDestroy() { camera?.close(); poser?.let { poser = null; it.finish(false) }; web.destroy(); work.shutdown(); asking.shutdown(); syncing.shutdown(); super.onDestroy() }
 
     @Deprecated("Still the simplest way to share the back button with the page")
     override fun onBackPressed() {
+        poser?.let { return it.finish(false) }
         if (camera != null) return camOff()
         web.evaluateJavascript("App.back()") { if (it != "true") finish() }
     }
@@ -168,6 +172,16 @@ class MainActivity : Activity() {
         @JavascriptInterface fun camOff() = runOnUiThread { this@MainActivity.camOff() }
         @JavascriptInterface fun camSay(t: String) = runOnUiThread { camera?.again(t) }
 
+        /* Progress photos: only ever on this phone. */
+        @JavascriptInterface fun shots(): String = shots.list()
+        @JavascriptInterface fun shotImage(name: String, small: Boolean): String = shots.image(name, small)
+        @JavascriptInterface fun shotDrop(name: String) = shots.drop(name)
+        @JavascriptInterface fun shotBack() = shots.back()
+        @JavascriptInterface fun shotLater(day: String) = shots.later(day)
+        @JavascriptInterface fun shoot() = runOnUiThread { look("shots") }
+        /** Keeps the photos out of screenshots and the list of recent apps. */
+        @JavascriptInterface fun hide(on: Boolean) = runOnUiThread { window.setFlags(if (on) WindowManager.LayoutParams.FLAG_SECURE else 0, WindowManager.LayoutParams.FLAG_SECURE) }
+
         /* PC version: off until he signs in with Google. */
         @JavascriptInterface fun cloudReady(): Boolean = cloud.ready
         @JavascriptInterface fun syncOn(): Boolean = cloud.on
@@ -215,6 +229,11 @@ class MainActivity : Activity() {
             wanted = step; return requestPermissions(arrayOf(android.Manifest.permission.CAMERA), 9)
         }
         if (step == "plate") return shoot(PLATE)
+        if (step == "shots") {
+            if (poser == null) poser = Poser(this, shots, File(cacheDir, "label/pose.jpg")) { n, bad -> if (poser != null) { poser = null; web.requestFocus(); js("shotsDone", if (bad) "bad" else "$n") } }
+                .also { page.addView(it, FrameLayout.LayoutParams(-1, -1)) }
+            return
+        }
         val c = camera ?: Camera(this, photo,
             ask = { s, seen, answer -> web.evaluateJavascript("App.look(${JSONObject.quote(s)}, $seen)") { r -> answer(try { JSONObject(r) } catch (e: org.json.JSONException) { JSONObject() }) } },
             took = { s -> js("took", s) },

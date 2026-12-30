@@ -32,3 +32,4 @@
 @media(max-width:1279px){.desk #app{grid-template-columns:78px minmax(0,1fr)}.desk aside{padding:22px 12px;align-items:center}.desk aside button{padding:0 16px}.desk aside button span,.logo b,.desk aside .sy{display:none}.logo{padding:0 0 20px}.desk .page{padding:22px 22px 40px}.stat b{font-size:29px}}
 .macs{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}.desk header .seg{margin:0}.nur summary:hover b{color:var(--acc)}
 .pair{grid-template-columns:1fr 1fr}.lift .scroll{max-height:400px}.food .tr.meal .add{white-space:nowrap}.food .tr.meal>span:first-child{gap:8px;grid-column:1/span 2}.food .tr.meal>span:nth-child(2){display:none}.food .tr.meal>span:first-child>*{flex:none}.food .tr.meal .star{width:30px;height:30px}
+.desk .sheet>div:has(.wide){max-width:1120px}.desk .sheet .plan{margin:14px 0 0}.desk .sheet .plan .card{margin:0}.desk .sheet .plan .line{margin:0;width:100%;border-radius:0}
