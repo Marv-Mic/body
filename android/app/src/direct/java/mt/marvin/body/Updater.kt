@@ -1,5 +1,6 @@
 package mt.marvin.body
 
+import android.app.Activity
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -7,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.Executor
 import android.widget.Toast
 
 /** Checks the GitHub release for a newer build and installs it in place. Only runs when you tap the button. */
@@ -28,6 +30,16 @@ object Updater {
         val con = open(BASE + "version.txt")
         try { con.inputStream.bufferedReader().use { it.readText().trim().toLong() } } finally { con.disconnect() }
     } catch (e: Exception) { null }
+
+    /** tell: a number up to 100 for progress, or a text to show. */
+    fun run(c: Activity, work: Executor, tell: (String) -> Unit) = work.execute {
+        val new = latest()
+        when {
+            new == null -> tell("Couldn't check. Are you online?")
+            new <= current(c) -> tell("You have the newest version")
+            else -> try { install(c) { tell("$it") } } catch (e: Exception) { tell("The download failed. Try again.") }
+        }
+    }
 
     /** Run in the background. Downloads the APK, telling how far it is (0 to 100), and hands it to Android's installer. */
     fun install(c: Context, step: (Int) -> Unit) {
