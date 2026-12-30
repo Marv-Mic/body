@@ -69,10 +69,14 @@ jobs:
         run: gradle testDirectReleaseUnitTest assembleDirectRelease bundlePlayRelease --no-daemon --stacktrace
       - name: Keep the Google Play version
         if: steps.secret.outputs.ready == 'yes'
-        uses: actions/upload-artifact@v4
-        with:
-          name: fitness-play
-          path: android/app/build/outputs/bundle/playRelease/app-play-release.aab
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab fitness-play.aab
+          gh release delete play -y --cleanup-tag || true
+          gh release create play fitness-play.aab --prerelease --target "$GITHUB_SHA" \
+            --title "Fitness for Google Play (build ${{ github.run_number }})" \
+            --notes "Only for uploading to Play Console. It can't be installed directly."
       - name: Lock the signing key for Google Play
         if: steps.secret.outputs.ready == 'yes' && inputs.play_pem != ''
         env:
