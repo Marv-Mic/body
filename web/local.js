@@ -205,6 +205,7 @@ const LOCAL = [
   ['e202', 'Rice and beans, stewed', 'jollof', 138, 3.5, 22, 3.5, 2.5, null, null, 'the usual ingredients'],
   ['e203', 'Meat and potato stew', 'irish goulash hotpot', 103, 7, 8, 4.5, 1.3, [350, 'portion'], null, 'the usual ingredients'],
   ['e204', 'Mochi', 'rice cake sweet', 256, 3.5, 51, 4, 0.8, [35, 'piece'], null, 'typical labels'],
-  ['e205', 'Fondue', 'raclette melted cheese', 265, 15, 4, 21, 0, null, null, 'typical cheese fondue']
+  ['e205', 'Fondue', 'raclette melted cheese', 265, 15, 4, 21, 0, null, null, 'typical cheese fondue'],
+  ['e206', 'Pizza base, baked', 'pizza dough crust', 275, 8, 54, 2.8, 2.2, null, { salt: 1.2 }, 'bread dough after baking']
 ].map(([id, n, a, k, p, c, f, fib, pc, nu, est, sz]) => ({ id, n, a, k, p, c, f, fib, ...(pc ? { pc } : {}), ...(nu ? { nu } : {}), est, ...(sz ? { sz } : {}) }));
 FOODS.push(...LOCAL);

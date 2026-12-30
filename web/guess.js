@@ -109,7 +109,17 @@ function tidy(t) {
     .replace(/\bhalf (?:a |an )?(?:kilo|kg|litre|liter)\b/g, ' 500 g ').replace(/\b(?:a |one )(?:kilo|litre|liter)\b/g, ' 1000 g ').replace(/(\d+(?:[.,]\d+)?) ?(kg|kilos?|l|litres?|liters?|cl|oz|ounces?|lbs?|pounds?)\b/g, (m, a, u) => ` ${Math.round(a.replace(',', '.') * (/^(k|l(?!b))/.test(u) ? 1000 : u === 'cl' ? 10 : u[0] === 'o' ? 28.35 : 454))} g `)
     .replace(/\b(?:family|sharing) size[d]?\b|\bextra large\b|\bx+l\b|\bking size\b/g, ' large ').replace(/-/g, ' ').replace(/\bthree quarters?\b/g, ' 0.75 ').replace(/\btwo thirds?\b/g, ' 0.67 ').replace(/\ba third\b/g, ' 0.33 ').replace(/\b(?:garlic|onion|chilli) powder\b|\bmint sauce\b/g, ' ').replace(joinRe, m => m.replace(/ (and|with) /g, '~$1~')).replace(/\bmarinated (?:in|with) [a-z]+(?: and [a-z]+)?/g, ' ');
 }
+const SAUCES = new Set([...ASK[0][2], 'e39', 'e55', 'e56', 'e142', 'e143', 'e144', 'e145', ...['alfredo', 'cream sauce', 'bechamel', 'burger sauce', 'gochujang', 'teriyaki', 'salsa', 'caesar dressing', 'marie rose sauce', 'hollandaise'].map(w => (BYWORD.get(w) || {}).id).filter(Boolean)]);
+/* What nearly always comes with it, though people forget to say it. */
+const saidAs = (l, re) => l.some(x => re.test(x.said || '')), USUALLY = [
+  [(has, b, l) => has(['e31']) && has(['e26', 'u18413', 'e06', 'u18029', 'u18069', 'e07']) && !saidAs(l, /plate|platter/), ['lettuce:25', 'tomato:30', 'onion:10', 'garlic sauce:14']],
+  [(has, b, l) => has(['e27']) && saidAs(l, /burger|pounder/), ['lettuce:15', 'tomato:25', 'ketchup:15']], [(has, b, l) => has(['e27']) && saidAs(l, /hot ?dog/), ['ketchup:15', 'mustard:7']],
+  [(has, b, l) => saidAs(l, /^burritos?$/), ['rice:80', 'black bean:40', 'salsa:30', 'cheese:25']], [(has, b, l) => saidAs(l, /^tacos?$/), ['lettuce:20', 'salsa:25', 'cheese:20']],
+  [(has, b, l) => has(['u20421']) && has(['e28', 'e52']) && !has([...SAUCES, 'u01053']), ['tomato sauce:120', 'parmesan:8']], [(has, b, l) => l.some(x => x.part && /^u(08020|08013|08029|08037)$/.test(x.part.id)) && !has([...MILKS, 'u01256', 'u01293', 'u01116']), ['milk:125']],
+  [(has, b, l) => has(['e06']) && has(['u15121', 'u15119']), ['oil:10', 'tomato:40', 'olive:15']]
+];
 function readMeal(S, text) {
+  const raw = plain(text);
   const fixes = [], [said0, share] = eatenPart(heardRight(plain(text).replace(/[\u2018\u2019]/g, "'"), fixes)), T = digits(tidy(said0)).replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*(?:g|gr|grams?|grammes?|ml)\b/g, '$1 g ').replace(/½/g, ' half ').replace(/salt and pepper|black pepper/g, ' ').replace(/\b(fish|salt) and (chips?|pepper)\b/g, '$1~and~$2').replace(/\b(?:lemon|lime) juice\b/g, ' ').replace(/\bair[ -]?fr(?:y|ie|ye)(?:d|r|rs)?\b|\boven\b|\bbaked in\b/g, ' ~baked~ ').replace(/\bcurry (?:powder|spices?|paste|leaves|flavou?r(?:ed|ing)?|seasoning)\b/g, ' curried ').replace(/\.\s+(?:and|also)\b/g, ' , ').replace(/(?<!\b(?:that|what|which) )\b(?:and )?(?:then )?(?:i|we)(?:'ve)? (?:then |also |just |later )*(?:ate|had|drank|have|eat|took)\b(?! to\b)|\b(?:and )?(?:then|afterwards|later)(?= (?:an?|some|one|two|three|for)\b)|\bfollowed by\b/g, ' ||m ').replace(MADEOF, ' ||w {in} ').replace(/(?<!~)\bwith\b(?!~)|\bplus\b|\btopped\b|:/g, ' ||w ').replace(/\.(?!\d)|;/g, ' || ').replace(/(?<!~)\band\b(?!~)/g, ' |n ').replace(/[,+&\n]/g, ' | ').replace(/~/g, ' ').replace(/[^a-z0-9.|'{} -]/g, ' ').split(/\s+/).filter(Boolean).map(w => w.replace(/^'|'$/g, ''));
   const found = [], unknown = [], no = new Set(), fixed = new Set(); let q = {}, carry = {}, seg = 0, hard = 0, within = false, coat = false, baked = false, fried = false, i = 0, neg = false, meal = 0, via = '', creamy = false, cheesy = false, zone = 0; const inDish = [];
   const own = new Map(); for (const f of S.foods) if (!f.gone) { const n = plain(f.n).replace(/[^a-z0-9.' -]/g, ' ').replace(/\s+/g, ' ').trim(), l = [...(S.log || [])].reverse().find(x => x.fid === f.id && x.g > 0), g = f.pc && f.pc[0] || (l ? l.g : 100); if (n.length > 2) own.set(n, { id: f.id, w: [n], inn: g, plate: g, spoon: 0, one: f.pc ? f.pc[0] : 0, own: f }); }
@@ -246,10 +256,19 @@ function readMeal(S, text) {
   for (const x of found) if (x.bits) { const k = x === box ? 1 : (x.q.n || 1) * (x.q.u === 'mug' ? 1.3 : 1) * [.7, 1, 1.35][(x.q.size || x.zone || 0) + 1]; for (const b of x.bits) { if (b.p.id === 'u18069' && others.some(o => o.part && CASE.includes(o.part.id))) continue; put(b.p, {}, b.n, null, b.g ? b.g * k : 0); if (!order.has(b.p.id)) order.set(b.p.id, found.indexOf(x) + .5); } }
   items.sort((a, b) => (order.get(a.p) ?? -1) - (order.get(b.p) ?? -1)); for (const x of items) delete x.x;
   if (fried && !shapes.length && !items.some(x => ['u04053', 'u04506', 'u21138', 'e30', 'u01128', 'u07064'].includes(x.p))) put(BYWORD.get('oil'), {});
-  const first1 = box && new Set(found.filter(x => x.meal === box.meal && x.part && !DRINKS.has(x.part.id)).map(x => x.part.id).concat((box.bits || []).map(b => b.p.id))), scale = x => share * (box && first1.has(x.p) && x.how !== 'said' ? times * big : 1);
+  // What nearly always comes with it and is easy to forget to say. Never over something he named, and not when he went into detail.
+  const added = [], hasP = l => items.some(i => l.includes(i.p)), named = found.filter(x => x.part && x !== box && (!box || x.meal === box.meal) && !DRINKS.has(x.part.id)).length;
+  if (named < 4 && !/\b(?:just|only|plain|nothing (?:else|on|in)|on its own|by itself)\b/.test(raw)) for (const [when, l] of USUALLY) {
+    if (!when(hasP, box, found)) continue;
+    for (const w of l) { const b = bit(w), c = catOf(b.p.id), sauce = SAUCES.has(b.p.id), veg = c === 'veg';
+      if (items.some(i => i.p === b.p.id) || no.has(b.p.id) || sauce && (hasP([...SAUCES]) || /\b(?:no|without|minus|any) (?:any )?sauces?\b/.test(raw)) || veg && (named > 1 && found.some(x => x.part && x !== box && catOf(x.part.id) === 'veg') || found.some(x => x.said === 'salad') || /\b(?:no|without|minus) (?:any )?(?:salad|veg\w*|greens)\b/.test(raw)) || c === 'cheese' && items.some(i => catOf(i.p) === 'cheese')) continue;
+      put(b.p, {}, b.n, null, b.g); added.push(b.p.id); }
+    break;
+  }
+  const first1 = box && new Set(found.filter(x => x.meal === box.meal && x.part && !DRINKS.has(x.part.id)).map(x => x.part.id).concat((box.bits || []).map(b => b.p.id), added)), scale = x => share * (box && first1.has(x.p) && x.how !== 'said' ? times * big : 1);
   for (const x of items) { const m = scale(x); if (m !== 1) { x.z = x.z.map(g => near5(g * m)); x.g = near5(x.g * m); } }
   if (shape && share !== 1) { shape = null; for (const x of items) delete x.sh; }
-  return { items, shape, fixes, share, inDish, unknown: [...new Set(unknown)].slice(0, 6), no: [...no] };
+  return { items, shape, fixes, share, inDish, added: added.filter(p => items.some(i => i.p === p)), unknown: [...new Set(unknown)].slice(0, 6), no: [...no] };
 }
 /* What it adds up to, and how far off that can be. People misjudge a portion by about a quarter to a third, and forget fats more often than anything else. */
 const OFF = { said: .08, count: .15, guess: .32 };
@@ -264,3 +283,6 @@ const mealName = t => { const s = t.trim().replace(/\s+/g, ' ').replace(/^(?:i(?
 /* What voice typing often gets wrong. What was changed is shown to him. */
 const MISHEARD = [[/\b(?:a )?(rap|warp|wrapped|rapt|wrath)\b(?= with\b)/g, m => m.startsWith('a ') ? 'a wrap' : 'wrap'], [/\b(chicken|tuna|beef|kebab) (?:rap|warp)\b/g, '$1 wrap'], [/\b(?:cous|cus|cuz|cause|coos|goose|kus|course|couse|cos|cruise)[ -]?(?:cous|cus|cuz|cause|coos|goose|kus|course|couse|cos|cruise)\b/g, 'couscous'], [/\b(?:kebob|kebap|kabab|kebabs?|cabab|kabob|key ?bab|keep up)(?= meat\b| meet\b)/g, 'kebab'], [/\b(?:kebob|kebap|kabab|cabab|kabob|key ?bab)s?\b/g, 'kebab'], [/\bmeet\b/g, 'meat'], [/\b(?:be|beat|beef's) (?=kebab|mince|burger)/g, 'beef '], [/\bflower (?=tortilla|wrap)/g, 'flour '], [/\b(?:pastitsi|pastitzi|pastizi|pasta see|pastici|pasticci|pastitsis)\b/g, 'pastizzi'], [/\bchick in\b/g, 'chicken'], [/\bcarats?\b/g, 'carrot'], [/\bunions?\b/g, 'onion'], [/\b(?:mayor|may oh?)\b/g, 'mayo'], [/\bbeat ?root\b/g, 'beetroot'], [/\bspoons? off?\b/g, m => m.replace(/off?$/, 'of')], [/\bhum+us|houmous|humous\b/g, 'hummus'], [/\b(?:died|dice|dyed)(?= (?:onion|carrot|tomato))/g, 'diced']];
 function heardRight(t, fixes) { let s = ' ' + t + ' '; for (const [a, b] of MISHEARD) s = s.replace(a, (...m) => { const n = typeof b === 'function' ? b(m[0]) : b.replace('$1', m[1]); if (n.trim() !== m[0].trim()) fixes.push([m[0].trim(), n.trim()]); return n; }); return s; }
+
+/* A finished dish as its separate parts, without the one he took out. */
+const openDish = (it, out) => INSIDE[it.fid].filter((c, k) => k !== out).map(c => { const z = sizesFor(it.g * c.w); return { fid: c.id, p: c.id, g: z[1], z, how: 'guess' }; });
