@@ -226,7 +226,14 @@ function readRows(words, angle) {
   }
   let col = null, first = null;                                         // where the "per 100 g" column is
   for (const r of rows) { const m = /100\s*(g|ml|9|q)\b/.exec(r.p); if (m && !KEYS.some(k => { const q = LABEL[k].exec(r.p); return q && q.index < m.index; })) { col = r.at[m.index + 1]; first = r; break; } }
-  const numbers = r => amounts(r.p).map(n => ({ ...n, x: r.at[n.i] }));
+  const raw = r => amounts(r.p).map(n => ({ ...n, x: r.at[n.i] }));
+  /* Some tables print the units once, in a column of their own at the end ("253.4  81.1  kcal"). Then every number in the row has that unit, not only the last. */
+  const multi = rows.filter(r => r !== first).map(raw).filter(l => l.length > 1), ends = l => ['g', 'kcal', 'kj', 'mg'].includes(l.at(-1).u), tail = multi.filter(l => ends(l) && l.slice(0, -1).every(n => !n.u)).length > 2 && !multi.some(l => l.slice(0, -1).some(n => n.u));
+  const numbers = r => {
+    const l = raw(r); if (!tail || r === first || !l.length) return l;
+    const u = l.at(-1).u || (KEYS.some(k => LABEL[k].test(r.p)) ? 'g' : ''), kj = rows.some(o => o !== r && /\bkj\b/.test(o.p));
+    return l.map(n => n.u || !u || u === 'mg' || u === 'kcal' && !kj && l.some(o => n.v / o.v > 3.9 && n.v / o.v < 4.5) ? n : { ...n, u, alt: null });      // "1335 / 318 kcal": the first one is kJ
+  };
   const best = l => !l.length ? null : col == null ? l[0] : l.reduce((a, b) => Math.abs(b.x - col) < Math.abs(a.x - col) ? b : a);
   // The values stand in columns. Only the one under "per 100 g" counts, never the portion next to it.
   const X = rows.filter(r => r !== first).flatMap(r => numbers(r).filter(n => n.u === 'g' || n.sure || n.alt != null)).map(n => n.x).sort((a, b) => a - b), gap = 3 * (avg(W, w => w.h) || 1), cols = [];
