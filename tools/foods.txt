@@ -343,3 +343,6 @@ Naan|indian flatbread|Bread, naan, plain, commercially prepared, refrigerated|90
 Stuffing, bread|sage onion|Bread stuffing, bread, dry mix, prepared|
 Coconut oil||Oil, coconut|
 Lard|xaħam|Lard|
+Egg, scrambled|bajd|Egg, whole, cooked, scrambled|50 egg
+Omelette|omelet froga bajd|Egg, whole, cooked, omelet|50 egg
+Egg, poached|bajd|Egg, whole, cooked, poached|50 egg
