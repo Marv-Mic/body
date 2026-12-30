@@ -163,7 +163,7 @@ class Camera(
     private fun answer(s: String, a: JSONObject) {
         if (gone || pause || s != step) return
         if (a.optInt("done") == 1) {
-            pause = true; edge(true); say("Got it")
+            pause = true; edge(true); say(if (s == "front") "Front of the pack read" else "Label read")
             act.getSystemService(Vibrator::class.java)?.vibrate(VibrationEffect.createOneShot(40, VibrationEffect.DEFAULT_AMPLITUDE))
             postDelayed({ if (!gone) took(s) }, 650)
             return

@@ -254,23 +254,6 @@ function readRows(words, angle) {
   const res = nines(out, alt, seen.length > 0 && !seen.some(u => u)), nu = readMore(rows, gap); if (Object.keys(nu).length) res.nu = nu;
   return [res, rows];
 }
-/* Name and brand from the front of a pack: big print wins, the upper of the two biggest is usually the brand. Always a guess to check.
-   lines: [{t, x, y, w, h}] from the phone's text reader. */
-function packName(lines, brands = []) {
-  const ok = l => (l.t.match(/\p{L}/gu) || []).length >= 3 && !/^\W*\d+([.,]\d+)?\s*(g|kg|ml|cl|l|%|kcal)\b/i.test(l.t) && !/www\.|\.com|best before|per 100|recycl/i.test(l.t);
-  const G = [];
-  for (const l of lines.filter(ok).sort((a, b) => a.y - b.y)) {       // a name over two lines is one name
-    const g = G.find(g => { const p = g.l[g.l.length - 1]; return Math.abs(p.h - l.h) < 0.25 * p.h && l.y - (p.y + p.h) < 0.6 * p.h && l.y - p.y > 0.5 * p.h && Math.min(p.x + p.w, l.x + l.w) > Math.max(p.x, l.x); });
-    if (g && g.l.length < 3) g.l.push(l); else G.push({ l: [l], y: l.y, h: l.h });
-  }
-  const seen = new Set(), all = G.map(g => ({ y: g.y, h: g.h, t: g.l.map(l => l.t.trim()).join(' ').replace(/\s+/g, ' ').slice(0, 60) })).sort((a, b) => b.h - a.h)
-    .filter(g => { const k = plain(g.t); return !seen.has(k) && seen.add(k); }).slice(0, 8);
-  const calm = t => t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t, [a, b] = all;
-  let brand = all.find(g => brands.some(x => x && plain(x) === plain(g.t)));
-  if (!brand && b && b.h > 0.4 * a.h) brand = a.y < b.y ? a : b;
-  const n = all.find(g => g !== brand);
-  return { n: n ? calm(n.t) : '', brand: brand ? calm(brand.t) : '', words: all.map(g => calm(g.t)) };
-}
 /* Do the macros add up to the calories? Catches most misread digits. */
 function labelCheck(f) {
   const miss = ['k', 'p', 'c', 'f'].filter(x => f[x] == null || isNaN(f[x]));
@@ -650,3 +633,10 @@ function liftStats(S, name, today) {
 /* The lifts with weight on them, the big ones (several muscles) first, then the most trained. */
 const liftNames = S => { const n = {}; for (const w of S.workouts) for (const e of w.ex) if (e.sets && e.sets.some(s => s.kg && s.r)) n[e.n] = (n[e.n] || 0) + 1; return Object.keys(n).sort((a, b) => ((EX[b] || S0).h.length > 0) - ((EX[a] || S0).h.length > 0) || n[b] - n[a]); };
 const repMax = (max, r) => r === 1 ? max : max / (1 + r / 30);
+
+/* ---------- tea ----------
+   A cup is counted by what it is, wherever it was logged, so breakfast teas and the Tea row never count the same cup twice. */
+const TEA = /^(?:\w+ )?teas?\b(?! ?(?:bread|cake|loaf|biscuits?|towel))/i, isTea = x => !x.parts && TEA.test(x.n || '') && !/iced/i.test(x.n);
+const teasOf = l => l.filter(isTea), inMeal = (l, m) => l.filter(x => x.meal === m && !isTea(x));
+const cups = (S, l) => sum(l, x => { const f = findFood(S, x.fid), w = x.one || f && f.pc && f.pc[0]; return Math.max(1, w ? Math.round(x.g / w) : 1); });
+const usualTea = S => { const l = [...S.log].reverse().find(x => isTea(x) && x.g > 0 && findFood(S, x.fid)); return l ? findFood(S, l.fid) : S.foods.find(f => !f.gone && isTea(f)); };

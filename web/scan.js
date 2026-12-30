@@ -60,6 +60,40 @@ function readCounter(S, lines, sure) {
   return out;
 }
 
+/* ---------- the front of a pack ----------
+   What the words mean decides, not where they stand: a food word makes it the name, a known brand is the brand, claims like "source of calcium" are neither.
+   Only when no word is known, the upper of the two biggest is taken as the brand. Always a guess to check. */
+const PACKFOOD = new Set(('acqua water sauce salsa sugo stock vanilla rusks zucchero sugar sale salt farina flour mehl latte milch lait leche tonno tacchino pollo petto manzo maiale carne speck wurst wurstel salame mortadella bresaola prosciutto formaggio kase fromage queso cheese burro butter beurre panna sahne uova eier eggs pane brot pain pan bread bauletto fette biscottate cracker grissini taralli piadina piadine biscotti kekse cookies cookie frollini cornetti merendine marmellata confettura miele honig olio aceto essig vinegar riso reis arroz fagioli bohnen ceci lenticchie piselli erbsen mais corn pomodoro pomodori pelati polpa tomaten tomato patate patatine kartoffeln pommes insalata verdure gemuse spinaci funghi olive tonnetto salmone sgombro acciughe gamberi merluzzo thunfisch lachs fisch fish pesce yoghurt joghurt jogurt yogurt quark skyr budino dessert gelato eis cioccolato cioccolata schokolade chocolat caffe kaffee kakao cacao succo saft nektar bevanda drink cola lemonade arachidi mandorle noci nocciole nusse muesli cereali flakes cornflakes avena haferflocken porridge oatmeal granola farro orzo quinoa gnocchi ravioli tortellini fusilli farfalle rigatoni linguine noodles nudeln pizza lievito hefe yeast hummus seitan tofu tempeh nuggets burger bastoncini fingers bar barretta barrette riegel spread crema creme brie camembert emmental emmentaler gouda edam maasdam leerdammer provolone scamorza stracchino grana pecorino asiago fontina halloumi').split(' '));
+const PACKBRANDS = 'Land|Milbona|Belbake|Golden Sun|Combino|Italiamo|Vitasia|Deluxe|Dulano|Pikok|Alesto|Snack Day|Solevita|Freeway|Crownfield|Bellarom|Freshona|Baresa|Kania|Nixe|Vemondo|Harvest Basket|Sondey|Favorina|Fin Carre|J.D. Gross|Mister Choc|Realvalle|Metzgerfrische|Ocean Sea|Trattoria Alfredo|Chef Select|Lupilu|Maribel|Tastino|Certossa|Grafschafter|Rowan Hill|Birchwood|Tre Mulini|Dolciando|Pascoli Italiani|Dal Salumiere|Blues|Amo Essere|Le Nostre Stelle|Golden Harvest|Benna|Mayor|Lamb Brand|Barilla|Mulino Bianco|Pavesi|Gran Cereale|De Cecco|Divella|Garofalo|Rummo|Voiello|Buitoni|Rana|Mutti|Cirio|Rio Mare|Mareblu|Nostromo|Galbani|Santa Lucia|Granarolo|Parmalat|Zott|Muller|Danone|Activia|Actimel|Fage|Alpro|Oatly|Arla|Lurpak|Kerrygold|President|Philadelphia|Leerdammer|Babybel|Dairylea|Cathedral City|Pilgrims Choice|Kraft|Heinz|Hellmann\'s|Calve|Knorr|Maggi|Bisto|Colman\'s|HP|Nando\'s|Old El Paso|Mission|Warburtons|Hovis|Kingsmill|Kellogg\'s|Nestle|Quaker|Weetabix|Jordans|Alpen|Dorset Cereals|Nature Valley|Cadbury|Milka|Lindt|Ferrero|Nutella|Kinder|Mars|Snickers|Twix|Bounty|Galaxy|Haribo|Oreo|McVitie\'s|Lotus|Bahlsen|Loacker|Balconi|Bauli|Twistees|Tastees|Pringles|Lay\'s|Walkers|Doritos|Tuc|Ryvita|Wasa|Coca-Cola|Pepsi|Fanta|Sprite|Kinnie|Schweppes|Lipton|San Benedetto|San Pellegrino|Red Bull|Monster|Nescafe|Lavazza|Tetley|PG Tips|Twinings|Princes|John West|Napolina|Batchelors|Uncle Ben\'s|Ben\'s Original|Tilda|Scotti|Riso Gallo|Aia|Amadori|Beretta|Rovagnati|Negroni|Citterio|Fiorucci|Birds Eye|Findus|McCain|Dr. Oetker|Buitoni|Quorn|Linda McCartney|Beyond Meat|Myprotein|Optimum Nutrition|Grenade|Skippy|Whole Earth|Pip & Nut|Meridian|Bonne Maman|Hartley\'s|Zuegg|Rigoni|Tate & Lyle|Tesco|Sainsbury\'s|Waitrose|M&S|Asda|Morrisons|Carrefour|Conad|Coop'.split('|');
+const PACKTALK = /source of|\bfonte\b|free from|\bsenza\b|\bwithout\b|\bohne\b|gluten|lactose|lattosio|vegan|vegetarian|no added|added|\brich\b|\bricco\b|\bhigh\b|\blow\b|\bnew\b|\bnuov|quality|qualita|since \d|\bdal \d|product of|made in|prodotto|origin|100 ?%|recipe|ricetta|\btaste|\bgusto|\bpack\b|\bpezzi\b|\bslices\b|\bfette\b|family|serving|suggest|keep |store |\bfor \w|\bper \w|ready|cook|\bmin(?:utes|uti|s)?\b|limited|offer|promo|free$|^free/;
+const isFood = w => stems(w).some(v => PACKFOOD.has(v) || BYWORD.has(v) || Object.hasOwn(HOLD, v)), bare = t => plain(t).replace(/['’.]/g, '').replace(/[^a-z0-9&]+/g, ' ').trim(), KNOWN = PACKBRANDS.map(b => [bare(b), b]).sort((a, b) => b[0].length - a[0].length);
+/* lines: [{t, x, y, w, h}] from the phone's text reader. brands: the ones he has already. */
+function packName(lines, brands = []) {
+  const ok = l => (l.t.match(/\p{L}/gu) || []).length >= 3 && !/^\W*\d+([.,]\d+)?\s*(g|kg|ml|cl|l|%|kcal)\b/i.test(l.t) && !/www\.|\.com|best before|per 100|recycl/i.test(l.t);
+  const calm = t => t === t.toUpperCase() ? t[0] + t.slice(1).toLowerCase() : t, food = t => bare(t).split(' ').some(isFood), known = t => KNOWN.some(k => k[0] === bare(t));
+  const own = brands.filter(x => x && (known(x) || !food(x))).map(b => [bare(b), b]).filter(k => k[0].length > 2);      // a food word saved as a brand by mistake teaches nothing
+  const brandIn = t => { const p = ' ' + bare(t) + ' '; return own.find(k => p.startsWith(` ${k[0]} `)) || KNOWN.find(k => (k[0].length > 5 || k[0].includes(' ') ? p.includes(` ${k[0]} `) : p.startsWith(` ${k[0]} `) && (p.trim() === k[0] || food(p.slice(k[0].length + 2))))); };
+  const G = [];
+  for (const l of lines.filter(ok).sort((a, b) => a.y - b.y)) {       // a name over two lines is one name, but a brand on its own line stays alone
+    const g = G.find(g => { const p = g.l[g.l.length - 1]; return Math.abs(p.h - l.h) < 0.25 * p.h && l.y - (p.y + p.h) < 0.6 * p.h && l.y - p.y > 0.5 * p.h && Math.min(p.x + p.w, l.x + l.w) > Math.max(p.x, l.x) && !brandIn(p.t) && !brandIn(l.t); });
+    if (g && g.l.length < 3) g.l.push(l); else G.push({ l: [l], y: l.y, h: l.h });
+  }
+  const seen = new Set(), every = G.map(g => ({ y: g.y, h: g.h, t: g.l.map(l => l.t.trim()).join(' ').replace(/\s+/g, ' ').slice(0, 60) })).sort((a, b) => b.h - a.h).filter(g => { const k = plain(g.t); return !seen.has(k) && seen.add(k); }), words = every.slice(0, 8).map(g => calm(g.t));
+  const hit = every.map(g => [g, brandIn(g.t)]).find(x => x[1]); let brand = '', all = every.slice(0, 8);
+  if (hit) {        // "Barilla Spaghetti" on one line: the rest of the line is the name
+    const [g, k] = hit, W = g.t.split(' '), n = k[0].split(' ').length, at = W.findIndex((w, i) => bare(W.slice(i, i + n).join(' ')) === k[0]), rest = at < 0 ? '' : W.filter((w, i) => i < at || i >= at + n).join(' ');
+    brand = k[1]; all = all.filter(x => x !== g); if ((rest.match(/\p{L}/gu) || []).length > 2) all.unshift({ ...g, t: rest }); all.sort((a, b) => b.h - a.h);
+  }
+  const talk = g => PACKTALK.test(plain(g.t)), eat = all.filter(g => food(g.t)), name = eat.find(g => !talk(g)) || eat[0];
+  if (name) {
+    if (!brand) { const b = all.find(g => g !== name && !food(g.t) && !talk(g) && g.h > .25 * name.h && g.t.split(' ').length < 4 && !bare(g.t).split(' ').every(w => SKIP.has(w) || DESC.test(w))); if (b) brand = calm(b.t); }
+    return { n: calm(name.t), brand, words, sure: !!brand };
+  }
+  const l = all.filter(g => !talk(g)), [a, b] = l; if (brand) return { n: a ? calm(a.t) : '', brand, words, sure: false };
+  const top = b && b.h > .4 * a.h ? a.y < b.y ? a : b : null, n = l.find(g => g !== top) || all[0];
+  return { n: n ? calm(n.t) : '', brand: top ? calm(top.t) : '', words, sure: false };
+}
+
 /* ---------- taking the picture by itself ----------
    A reading only counts when separate looks agree, so one blurred frame can't slip in. */
 const looker = () => ({ step: '', l: [], n: 0 });
@@ -71,7 +105,7 @@ function glimpse(K, S, step, j) {
     if (INGR.test(text) || j.lines.length > 24) { keep(null); return { hint: 'Turn it to the front, with the name' }; }
     const p = packName(j.lines, S.foods.map(f => f.brand)), big = Math.max(0, ...j.lines.map(l => l.h)); if (!p.n || p.n.length < 3 || big < j.h * .03) { keep(null); return { hint: 'Hold the front of the pack in the frame' }; }
     const at = j.lines.find(l => l.h === big); p.pc = packPiece(j.lines); keep({ id: plain(p.n + '|' + p.brand), x: at.x / j.w, y: at.y / j.h, p });
-    const a = K.l.slice(-3), ok = a.length === 3 && a.every(q => q && q.id === a[0].id) && Math.hypot(a[2].x - a[1].x, a[2].y - a[1].y) < .05; return ok ? { done: 1, got: a[2].p } : { hint: 'Hold it still' };
+    const need = p.sure ? 3 : 6, a = K.l.slice(-need), ok = a.length === need && a.every(q => q && q.id === a[0].id) && Math.hypot(a[need - 1].x - a[need - 2].x, a[need - 1].y - a[need - 2].y) < .05; return ok ? { done: 1, got: a[need - 1].p } : { hint: 'Hold it still' };
   }
   const v = readLabel(j.words, j.angle || 0), names = KEYS.filter(k => LABEL[k].test(text)).length;
   if (v.k == null && names < 3) {
