@@ -647,3 +647,12 @@ const TEA = /^(?:\w+ )?teas?\b(?! ?(?:bread|cake|loaf|biscuits?|towel))/i, isTea
 const teasOf = l => l.filter(isTea), inMeal = (l, m) => l.filter(x => x.meal === m && !isTea(x));
 const cups = (S, l) => sum(l, x => { const f = findFood(S, x.fid), w = x.one || f && f.pc && f.pc[0]; return Math.max(1, w ? Math.round(x.g / w) : 1); });
 const usualTea = S => { const l = [...S.log].reverse().find(x => isTea(x) && x.g > 0 && findFood(S, x.fid)); return l ? findFood(S, l.fid) : S.foods.find(f => !f.gone && isTea(f)); };
+
+/* "12x6" in an amount: the app does the sum. Times and divided by go first, an unfinished "12x" counts as 12. */
+const SUMS = /^\d*\.?\d+(?:[*\/+-]\d*\.?\d+)+$/;
+function workOut(s) {
+  const t = String(s ?? '').toLowerCase().replace(/,/g, '.').replace(/(?:\s|\d)(?:g|ml)\b/g, m => m[0]).replace(/\btimes\b|[x×✕]/g, '*').replace(/÷|:/g, '/').replace(/[−–]/g, '-').replace(/\s/g, '').replace(/(?<=\d)\.?[*\/+-]$/, '');
+  if (!SUMS.test(t)) return null;
+  const v = t.replace(/-/g, '+-').split('+').reduce((a, p) => { const m = p.match(/[*\/]?-?[\d.]+/g); return a + m.slice(1).reduce((x, y) => y[0] === '*' ? x * +y.slice(1) : x / +y.slice(1), +m[0]); }, 0);
+  return isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null;
+}
